@@ -48,7 +48,8 @@ No se considera completo por tener una pantalla de demostración o porque compil
 
 - [ ] Venta y renovación automatizada; aprobación/conciliación de pago y manejo idempotente de webhooks.
 - [ ] Pasarelas requeridas elegidas explícitamente por Daniel y probadas en sandbox antes de habilitar producción; actualmente no hay pasarela integrada.
-- [~] Mantener por ahora un flujo manual: pedido pendiente → operador verifica el pago fuera del panel y lo confirma explícitamente → recién entonces se habilita crear/renovar la cuenta. No simular confirmación automática ni conectar una pasarela no elegida.
+- [x] Retirar el estado/botón/bloqueo de pago añadido durante el prototipo: los pedidos pendientes vuelven a permitir la creación/renovación administrativa.
+- [~] No agregar pasarela ni estados de pagado/no pagado. La usuaria controla eso fuera del panel y puede anotarlo en Observaciones libre del cliente/cuenta y del panel de revendedor; asegurar que las demos y cuentas creadas también dispongan de observaciones.
 - [ ] Cupones y reglas de validación; precios por moneda y registro de moneda/tipo de cambio sin alterar el histórico.
 - [ ] Panel de ventas, ingresos, pendientes e historial filtrable por período, producto, pasarela, cliente y estado.
 - [ ] Enlaces públicos de venta/renovación/prueba y comportamiento de cooldown configurable.
@@ -81,5 +82,5 @@ No se considera completo por tener una pantalla de demostración o porque compil
 - Se corrigió el cierre de conexiones SQLite en sus bloques de contexto, evitando acumular handles abiertos.
 - Hay funcionalidades SSH, revendedores, planes, bot de Telegram, auditoría y backup en la base.
 - Nueve pruebas pasan con `ResourceWarning` tratado como error: comprueban renderizado en español de pantallas vacías y con datos sintéticos, acceso al contexto SQLite y ausencia de planes de muestra extranjeros. Esto no valida integración, instalación ni conexión real.
-- No hay pasarela de pagos integrada. El panel muestra la verificación externa/manual y exige confirmación manual de pago antes de habilitar el alta/renovación de una compra; esto no comprueba que el dinero haya ingresado, depende de la revisión del operador.
+- No hay pasarela de pagos integrada y no se debe incluir un estado, botón ni bloqueo por pagado/no pagado. El control queda en manos de la usuaria, fuera del panel, con anotaciones libres en Observaciones. Los pedidos pendientes permiten el flujo normal de creación/renovación; pruebas verifican que no hay confirmación de pago requerida.
 - No se implementaron todavía los módulos que faltan, no se desplegó y no hay cuentas reales migradas.
