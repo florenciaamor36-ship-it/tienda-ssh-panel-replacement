@@ -40,11 +40,94 @@ TITLE = os.environ.get("PANEL_TITLE", "Panel SSH")
 # This is an incremental UI localization layer; untranslated copy is tracked in
 # ROADMAP_ES.md and must not be treated as a finished Spanish release.
 SPANISH_UI = {
+    "This connection can be viewed again from the dashboard.": "Puedes volver a consultar estos datos desde el panel principal.",
+    "NPV Tunnel — paste-ready import config": "NPV Tunnel — configuración lista para importar",
+    "Copy NPV config": "Copiar configuración NPV",
+    "Return to dashboard": "Volver al panel principal",
+    "Connection details": "Datos de conexión",
+    "Plain SSH details": "Datos SSH en texto",
+    "Copy SSH details": "Copiar datos SSH",
+    "IP / Host": "IP / servidor",
+    "Port": "Puerto",
+    "Username": "Usuario",
+    "Password": "Contraseña",
+    "Group": "Grupo",
+    "Status": "Estado",
+    "Usage": "Consumo",
+    "Expires": "Vencimiento",
+    "Connections": "Conexiones",
+    "Last IP": "Última IP",
+    "Actions": "Acciones",
+    "You must register before continuing.": "Debes registrarte antes de continuar.",
+    "Invalid CSRF token.": "El token de seguridad no es válido.",
+    "Installer not available.": "El instalador no está disponible.",
+    "Not found": "No encontrado",
+    "Forbidden": "Acceso denegado",
+    "Invalid request length": "El tamaño de la solicitud no es válido.",
+    "Request is too large": "La solicitud supera el tamaño permitido.",
+    "Unsupported form type": "El tipo de formulario no es compatible.",
+    "Authentication required": "Debes iniciar sesión.",
+    "Incorrect username or password.": "El usuario o la contraseña son incorrectos.",
+    "Edit": "Editar",
+    "Users": "Cuentas",
+    "Delete": "Eliminar",
+    "Delete this reseller? Their customers must be removed first.": "¿Eliminar este revendedor? Primero hay que reasignar o eliminar sus clientes.",
+    "Management of secure access sales": "Gestión de ventas y accesos seguros",
+    "مثلاً فروشگاه پارس": "por ejemplo, La Clave Argentina",
+    "مثلاً 123456789": "por ejemplo, 123456789",
+    "ماه ۳۰روزه": "meses (30 días)",
+    "هنوز پلنی ساخته نشده است.": "Todavía no se creó ningún plan.",
+    "مثلاً ۵ تتر، توافقی یا تماس بگیرید": "por ejemplo, precio acordado o consultar",
+    "مثلاً تست یک‌ساعته": "por ejemplo, prueba de una hora",
+    "هر توضیحی که می‌خواهید مشتری در ربات ببیند؛ شرایط پرداخت، زمان تحویل یا ویژگی‌های پلن": "Información para el cliente: condiciones de pago, entrega o características del plan.",
+    "آیدی تلگرام، شماره تماس و ساعت پاسخ‌گویی": "Usuario de Telegram, teléfono y horario de atención.",
+    "آیدی تلگرام، شماره تماس یا ساعت پاسخ‌گویی": "Usuario de Telegram, teléfono u horario de atención.",
+    "رمز کاربر عوض و اتصال‌های فعلی قطع شود؟": "¿Cambiar la contraseña y desconectar las sesiones actuales?",
+    "این حساب برای همیشه حذف شود؟": "¿Eliminar esta cuenta de forma permanente?",
     "مدیریت فروش دسترسی امن": "Gestión de ventas y accesos seguros",
+    "به راه‌بان خوش آمدید": "Bienvenido al panel de gestión SSH",
+    "برای حفظ رمز فعلی خالی بگذارید.": "Déjalo vacío para conservar la contraseña actual.",
+    "برای ساخت رمز قوی خودکار خالی بگذارید.": "Déjalo vacío para generar automáticamente una contraseña segura.",
+    "پیشنهاد و بازخورد:": "Propuestas y comentarios:",
+    "کانفیگ NPV فقط داخل NPV Tunnel با Paste یا Import قابل استفاده است. برای سایر کلاینت‌ها، IP، پورت، نام کاربری و رمز را جداگانه وارد کنید.": "La configuración NPV solo se puede importar en NPV Tunnel. En otros clientes, ingresa por separado la IP, el puerto, el usuario y la contraseña.",
+    "Nekoray از مارس ۲۰۲۵ آرشیو شده و دیگر نگهداری نمی‌شود؛ برای SSH استفاده از NetMod یا Throne مناسب‌تر است.": "Nekoray está archivado desde marzo de 2025 y ya no recibe mantenimiento; para SSH conviene usar NetMod o Throne.",
+    "این حساب باید حداقل یک‌بار ربات را Start کرده باشد. بعد از هر سفارش جدید، مشخصات مشتری و پلن فوراً به این Telegram ID ارسال می‌شود.": "Esta cuenta debe haber iniciado el bot al menos una vez. Cada nuevo pedido enviará aquí los datos del cliente y del plan.",
+    "ربات باید در کانال مدیر و دارای اجازه ارسال پیام باشد. ثبت شماره، درخواست خرید و ساخت حساب فقط در گفت‌وگوی خصوصی ربات انجام می‌شود.": "El bot debe estar en el canal y tener permiso para publicar. El registro, las compras y la creación de cuentas se realizan por mensaje privado con el bot.",
+    "رمز مستر اولیه همیشه معتبر می‌ماند. این فرم فقط رمز ثانویه را می‌سازد یا جایگزین می‌کند.": "La contraseña maestra inicial siempre sigue vigente. Este formulario solo crea o reemplaza la contraseña secundaria.",
+    "رمز ثانویه جدید؛ حداقل ۸ کاراکتر": "Nueva contraseña secundaria (mínimo 8 caracteres)",
+    "توکن ثبت شده است": "Hay un token configurado",
+    "هنوز توکنی ثبت نشده است": "Todavía no hay ningún token configurado",
+    "برای حفظ توکن فعلی، این کادر را خالی بگذارید.": "Déjalo vacío para conservar el token actual.",
+    "توکن ربات از BotFather — فقط خود توکن را وارد کنید": "Token del bot de BotFather (ingresa solo el token)",
+    "نام کاربری ربات": "Usuario del bot",
+    "نام عمومی نماینده یا فروشگاه": "Nombre público del revendedor o la tienda",
+    "متن تماس با مدیر و پشتیبانی": "Contacto de administración y soporte",
+    "Telegram ID عددی دریافت‌کننده اعلان سفارش‌ها": "ID numérico de Telegram para recibir avisos de pedidos",
+    "Telegram ID عددی برای اعلان سفارش‌ها": "ID numérico de Telegram para avisos de pedidos",
+    "کانال انتشار پلن‌ها": "Canal para publicar planes",
+    "نمایش در فهرست نمایندگان فعال": "Mostrar en la lista de revendedores activos",
+    "تست یک‌روزه با حجم ۱ گیگابایت": "Prueba de un día con 1 GB",
+    "هنوز نسخه پشتیبان ساخته نشده است.": "Todavía no se creó ninguna copia de seguridad.",
+    "فرمت درخواست پشتیبانی نمی‌شود": "El formato de la solicitud no es compatible.",
+    "فرمت فرم پشتیبانی نمی‌شود": "El formato del formulario no es compatible.",
+    "ورود به پنل راه‌بان": "Iniciar sesión en el panel SSH",
     "به راه‌بان خوش آمدید": "Bienvenido al panel de gestión SSH",
     "نمایندگان، اعتبار حجمی، پلن‌ها، مشتریان و مصرف زنده را یک‌جا مدیریت کنید.": "Administra revendedores, cuotas de tráfico, planes, clientes y consumo en tiempo real desde un solo lugar.",
     "هنوز نماینده‌ای ساخته نشده است.": "Todavía no hay revendedores.",
     "هنوز نماینده‌ای برای شما پیدا نشده است.": "Todavía no tienes un revendedor asignado.",
+    "ایجاد نماینده": "Crear revendedor",
+    "نماینده دائم": "Revendedor permanente",
+    "در حال انتظار برای بررسی": "Pendiente de revisión",
+    "بررسی درخواست": "Revisar solicitud",
+    "دارد": "Sí",
+    "ندارد": "No",
+    "غیرفعال کردن": "Desactivar",
+    "فعال کردن": "Activar",
+    "جانشین فعال Nekoray": "reemplazo mantenido de Nekoray",
+    "Nekoray — نسخه آرشیوشده": "Nekoray — versión archivada",
+    "OpenSSH رسمی ویندوز": "OpenSSH oficial para Windows",
+    "محصولات هر نماینده": "Planes de cada revendedor",
+    "نام پنل": "Nombre del panel",
     "مالک": "Propietario",
     "نماینده": "Revendedor",
     "داشبورد": "Panel principal",
@@ -188,7 +271,14 @@ SPANISH_UI = {
 
 def spanish_ui(text: str) -> str:
     for source in sorted(SPANISH_UI, key=len, reverse=True):
-        text = text.replace(source, SPANISH_UI[source])
+        target = SPANISH_UI[source]
+        if re.search(r"[\u0600-\u06ff]", source):
+            # Do not translate a short label inside a longer Persian word (for
+            # example, فعال inside غیرفعال or ماه inside سه‌ماهه).
+            pattern = rf"(?<![\u0600-\u06ff]){re.escape(source)}(?![\u0600-\u06ff])"
+            text = re.sub(pattern, lambda _match, value=target: value, text)
+        else:
+            text = text.replace(source, target)
     # This build is LTR Spanish. Remove Persian direction overrides from
     # upstream fragments; dates and all remaining copy are tracked separately.
     return text.replace(' dir="rtl"', '').replace('dir="rtl" ', '')
@@ -570,34 +660,13 @@ def initialize_database() -> None:
             totp_path = DATA / f"totp_secret_{ADMIN_USERNAME}.txt"
             totp_path.write_text(str(row["totp_secret"]) + "\n", encoding="ascii")
             os.chmod(totp_path, 0o600)
-        seeded = conn.execute(
-            "SELECT 1 FROM panel_settings WHERE key='default_sales_plans_v1_seeded'"
-        ).fetchone()
-        if not seeded:
-            now = iso_now()
-            default_plans = (
-                ("روزانه ۱ گیگ", 1440, 1, 1, "۵۰٬۰۰۰ تومان"),
-                ("سه‌روزه ۳ گیگ", 4320, 3, 1, "۱۴۲٬۵۰۰ تومان · ۵٪ تخفیف"),
-                ("هفتگی ۷ گیگ", 10080, 7, 1, "۳۱۵٬۰۰۰ تومان · ۱۰٪ تخفیف"),
-                ("ماهانه ۳۰ گیگ", 43200, 30, 2, "۱٬۲۰۰٬۰۰۰ تومان · ۲۰٪ تخفیف"),
-                ("سه‌ماهه ۹۰ گیگ", 129600, 90, 2, "۳٬۱۵۰٬۰۰۰ تومان · ۳۰٪ تخفیف"),
-                ("سالانه ۳۶۵ گیگ", 525600, 365, 3, "۹٬۰۰۰٬۰۰۰ تومان · ۵۰٪ تخفیف"),
-            )
-            for name, minutes, gib, maximum, price in default_plans:
-                exists = conn.execute(
-                    "SELECT 1 FROM service_plans WHERE owner_username=? AND name=?",
-                    (ADMIN_USERNAME, name),
-                ).fetchone()
-                if not exists:
-                    conn.execute(
-                        """INSERT INTO service_plans(owner_username,name,duration_minutes,
-                        traffic_bytes,max_connections,price_label,enabled,created_at,updated_at)
-                        VALUES(?,?,?,?,?,?,1,?,?)""",
-                        (ADMIN_USERNAME, name, minutes, gib * 1024**3, maximum, price, now, now),
-                    )
-            conn.execute(
-                "INSERT INTO panel_settings(key,value) VALUES('default_sales_plans_v1_seeded','1')"
-            )
+        # Do not seed upstream demo plans/prices: they were in Persian and
+        # denominated in toman, which is misleading for this Argentina-focused
+        # replacement. Keep any explicitly configured existing plans intact.
+        conn.execute(
+            "INSERT INTO panel_settings(key,value) VALUES('default_sales_plans_v1_seeded','1') "
+            "ON CONFLICT(key) DO NOTHING"
+        )
 
 
 def secret_key() -> bytes:
