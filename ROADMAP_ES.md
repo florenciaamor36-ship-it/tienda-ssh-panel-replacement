@@ -32,7 +32,7 @@ No se considera completo por tener una pantalla de demostración o porque compil
 
 - [ ] Cuentas SSH: alta/edición, activación/desactivación, baja, renovación, expiración, reinicio de uso, regeneración de credenciales, desconexión y consulta de estado.
 - [ ] Pruebas/demos configurables con duración, conexiones, cuotas, vencimientos y controles de abuso.
-- [ ] Búsqueda y filtros equivalentes para usuario/UUID, tipo, categoría, titular, vigencia, estado y conexiones.
+- [~] Añadir búsqueda por usuario/observaciones/grupo y filtros por conectado, activo, vencido, desactivado y cuota agotada en el panel; faltan UUID, tipo, categoría, vigencia detallada y conexiones.
 - [ ] Servidores y nodos: configuración, categorías, estado, sincronización/reintentos y manejo visible de fallas.
 - [ ] Especificar cuáles protocolos adicionales serán obligatorios: V2Ray/Xray o cuenta combinada. Rahban verificado hasta ahora parte del túnel SSH; no prometer paridad de protocolos aún.
 - [ ] Límites por dispositivo y compatibilidad CheckUser con DTunnel y Conecta4G/5G; fuentes externas en cascada si se confirma la necesidad.
@@ -81,6 +81,6 @@ No se considera completo por tener una pantalla de demostración o porque compil
 - Se quitaron los planes de muestra en toman del alta nueva para no mostrar precios/moneda ajenos como si fueran configurados para Argentina; las configuraciones explícitas se conservan.
 - Se corrigió el cierre de conexiones SQLite en sus bloques de contexto, evitando acumular handles abiertos.
 - Hay funcionalidades SSH, revendedores, planes, bot de Telegram, auditoría y backup en la base.
-- Nueve pruebas pasan con `ResourceWarning` tratado como error: comprueban renderizado en español de pantallas vacías y con datos sintéticos, acceso al contexto SQLite y ausencia de planes de muestra extranjeros. Esto no valida integración, instalación ni conexión real.
+- Diez pruebas pasan con `ResourceWarning` tratado como error: comprueban renderizado en español, filtros de cuentas por búsqueda y estado con escaping HTML, acceso al contexto SQLite y ausencia de planes de muestra extranjeros. Esto no valida integración, instalación ni conexión real.
 - No hay pasarela de pagos integrada y no se debe incluir un estado, botón ni bloqueo por pagado/no pagado. El control queda en manos de la usuaria, fuera del panel, con anotaciones libres en Observaciones. Los pedidos pendientes permiten el flujo normal de creación/renovación; pruebas verifican que no hay confirmación de pago requerida.
 - No se implementaron todavía los módulos que faltan, no se desplegó y no hay cuentas reales migradas.
