@@ -144,6 +144,13 @@ SPANISH_UI = {
     "reseller.application_approved": "Aprobación de solicitud de revendedor",
     "reseller.application_rejected": "Rechazo de solicitud de revendedor",
     "purchase.fulfilled": "Activación de compra",
+    "purchase.payment_confirmed": "Pago recibido confirmado manualmente",
+    "payment_confirmed": "Pago confirmado manualmente",
+    "fulfilled": "Cuenta activada",
+    "pending": "Pendiente de pago",
+    "failed": "Fallida",
+    "rejected": "Rechazada",
+    "approved": "Aprobada",
     "request.failed": "Solicitud fallida",
     "request.error": "Error en solicitud",
     "مثلاً فروشگاه پارس": "por ejemplo, La Clave Argentina",
@@ -1109,6 +1116,27 @@ def audit(
             """,
             (iso_now(), actor, action, target, detail[:1000], source_ip),
         )
+
+
+def confirm_purchase_payment(request_id: int, actor: str, owner: bool = False) -> str:
+    """Record an operator's manual payment check; no gateway is contacted."""
+    with db() as conn:
+        row = conn.execute(
+            "SELECT assigned_reseller,status FROM purchase_requests WHERE id=?",
+            (request_id,),
+        ).fetchone()
+        if not row or (not owner and str(row["assigned_reseller"]) != actor):
+            raise ValueError("Purchase request not found")
+        if str(row["status"]) != "pending":
+            raise ValueError("Purchase is not awaiting manual payment confirmation")
+        updated = conn.execute(
+            "UPDATE purchase_requests SET status='payment_confirmed',updated_at=? "
+            "WHERE id=? AND status='pending'",
+            (iso_now(), request_id),
+        )
+        if updated.rowcount != 1:
+            raise ValueError("Purchase payment status changed; reload and review")
+        return str(row["assigned_reseller"])
 
 
 def sign_session(username: str) -> str:
@@ -2877,14 +2905,18 @@ def applications_page(session: dict[str, object]) -> str:
     purchase_parts = []
     for item in purchases:
         purchase_action = ""
-        if item["status"] == "pending" and (is_owner(session) or item["assigned_reseller"] == actor):
-            purchase_action = f'''<form method="post" action="/purchases/fulfill"><input type="hidden" name="csrf" value="{csrf}"><input type="hidden" name="id" value="{item['id']}"><button>ساخت / تمدید اکانت</button></form>'''
+        can_manage_purchase = is_owner(session) or item["assigned_reseller"] == actor
+        if item["status"] == "pending" and can_manage_purchase:
+            purchase_action = f'''<form method="post" action="/purchases/confirm-payment"><input type="hidden" name="csrf" value="{csrf}"><input type="hidden" name="id" value="{item['id']}"><button class="secondary" data-confirm="Confirma solo después de verificar que recibiste el pago fuera del panel.">Confirmar pago recibido</button></form>'''
+        elif item["status"] == "payment_confirmed" and can_manage_purchase:
+            purchase_action = f'''<form method="post" action="/purchases/fulfill"><input type="hidden" name="csrf" value="{csrf}"><input type="hidden" name="id" value="{item['id']}"><button>Crear / renovar cuenta</button></form>'''
         telegram_link = f"https://t.me/{urllib.parse.quote(str(item['telegram_username']))}" if item["telegram_username"] else f"tg://user?id={urllib.parse.quote(str(item['telegram_id']))}"
         purchase_parts.append(f'''<tr><td data-label="شماره">#{item['id']}</td><td data-label="مشتری"><a href="{html.escape(telegram_link, quote=True)}" rel="noopener">{html.escape(str(item['telegram_username'] or item['telegram_id']))}</a><br><code>ID: {html.escape(str(item['telegram_id']))}</code><br><code>{html.escape(str(item['phone'] or ''))}</code></td>
         <td data-label="نماینده">{html.escape(str(item['assigned_reseller']))}</td><td data-label="پلن"><strong>{html.escape(str(item['name']))}</strong><br><span class="muted">{human_duration(int(item['duration_minutes']))} · {human_bytes(int(item['traffic_bytes']))} · {int(item['max_connections'])} اتصال<br>{html.escape(str(item['price_label'] or 'توافقی'))}</span></td><td data-label="وضعیت">{html.escape(str(item['status']))}</td>
         <td data-label="عملیات">{purchase_action}</td></tr>''')
     purchase_rows = "".join(purchase_parts)
     return page("درخواست‌های فروش", f'''<section class="card" dir="rtl"><span class="eyebrow">درخواست مشتریان</span><h2>درخواست خرید پلن</h2>
+    <div class="notice">Todavía no hay una pasarela de pago conectada. Coordina y verifica el pago por fuera del panel; recién después confirma el pago recibido y crea o renueva la cuenta.</div>
     <div class="table-wrap"><table class="responsive"><thead><tr><th>شماره</th><th>مشتری</th><th>نماینده</th><th>پلن</th><th>وضعیت</th><th>عملیات</th></tr></thead><tbody>{purchase_rows or '<tr><td>درخواست خریدی وجود ندارد.</td></tr>'}</tbody></table></div></section>
     <section class="card" dir="rtl"><span class="eyebrow">ورودی شبکه فروش</span><h2>درخواست‌های پنل فروش</h2>
     <div class="notice">تأیید درخواست یک زیرنماینده دائمی می‌سازد. رمز اولیه فقط یک‌بار در گفت‌وگوی خصوصی همان کاربر با ربات ارسال می‌شود.</div>
@@ -3795,13 +3827,18 @@ class Handler(BaseHTTPRequestHandler):
                     conn.execute("UPDATE reseller_applications SET status='rejected',handled_by=?,updated_at=? WHERE id=?", (actor,iso_now(),application_id))
                 audit(actor, "reseller.application_rejected", str(application_id), source_ip=self.source_ip)
                 self.redirect("/applications")
+            elif parsed.path == "/purchases/confirm-payment":
+                request_id = int(form.get("id", "0"))
+                confirm_purchase_payment(request_id, actor, is_owner(session))
+                audit(actor, "purchase.payment_confirmed", str(request_id), "manual", self.source_ip)
+                self.redirect("/applications")
             elif parsed.path == "/purchases/fulfill":
                 request_id = int(form.get("id", "0"))
                 with db() as conn:
                     request_row = conn.execute("""SELECT p.*,s.name,s.duration_minutes,s.traffic_bytes,s.max_connections,
                       t.phone FROM purchase_requests p JOIN service_plans s ON s.id=p.plan_id
                       JOIN telegram_customers t ON t.bot_owner=p.bot_owner AND t.telegram_id=p.telegram_id
-                      WHERE p.id=? AND p.status='pending'""", (request_id,)).fetchone()
+                      WHERE p.id=? AND p.status='payment_confirmed'""", (request_id,)).fetchone()
                 if not request_row or (not is_owner(session) and str(request_row["assigned_reseller"]) != actor):
                     raise ValueError("درخواست خرید پیدا نشد")
                 seller = str(request_row["assigned_reseller"])
