@@ -99,10 +99,54 @@ class TelegramFlowTests(unittest.TestCase):
         self.assertIn("Todavía no hay cuentas de clientes.", rendered)
         self.assertNotRegex(rendered, r"[\u0600-\u06ff]")
 
+    def test_database_context_closes_connection(self):
+        conn = panel.db()
+        with conn:
+            conn.execute("SELECT 1")
+        with self.assertRaises(panel.sqlite3.ProgrammingError):
+            conn.execute("SELECT 1")
+
     def test_default_install_does_not_seed_foreign_currency_sales_plans(self):
         with panel.db() as conn:
             count = conn.execute("SELECT COUNT(*) FROM service_plans").fetchone()[0]
         self.assertEqual(count, 0)
+
+    def test_populated_reseller_and_sales_requests_render_in_spanish(self):
+        now = panel.iso_now()
+        with panel.db() as conn:
+            conn.execute(
+                """INSERT INTO admins(username,salt,password_hash,role,parent_username,
+                traffic_credit,expires_on,created_at,updated_at)
+                VALUES('vendedor',x'01',x'01','reseller','admin',10737418240,'2027-01-01',?,?)""",
+                (now, now),
+            )
+            cursor = conn.execute(
+                """INSERT INTO service_plans(owner_username,name,duration_minutes,
+                traffic_bytes,max_connections,price_label,enabled,created_at,updated_at)
+                VALUES('admin','Plan demo',1440,1073741824,1,'$100',1,?,?)""",
+                (now, now),
+            )
+            plan_id = cursor.lastrowid
+            conn.execute(
+                """INSERT INTO purchase_requests(bot_owner,telegram_id,assigned_reseller,
+                plan_id,status,created_at,updated_at) VALUES('admin','12345678','admin',?,'pending',?,?)""",
+                (plan_id, now, now),
+            )
+            conn.execute(
+                """INSERT INTO reseller_applications(bot_owner,telegram_id,phone,
+                telegram_username,requested_parent,status,created_at,updated_at)
+                VALUES('admin','12345678','5492230000000','cliente','admin','pending',?,?)""",
+                (now, now),
+            )
+        session = {"u": panel.ADMIN_USERNAME, "csrf": "test", "role": "owner"}
+        for name, rendered in (
+            ("resellers", panel.resellers_page(session)),
+            ("applications", panel.applications_page(session)),
+            ("plans", panel.plans_page(session)),
+        ):
+            with self.subTest(page=name):
+                self.assertNotRegex(rendered, r"[\u0600-\u06ff]")
+        self.assertIn('action="/logout"', panel.page("Test", "", session))
 
     def test_admin_forms_and_customer_credentials_render_in_spanish(self):
         session = {"u": panel.ADMIN_USERNAME, "csrf": "test", "role": "owner"}
@@ -113,6 +157,9 @@ class TelegramFlowTests(unittest.TestCase):
             "settings": panel.settings_page(session),
             "clients": panel.clients_page(session),
             "credentials": panel.credential_page(session, "cliente1", "ClaveSegura123", "Cuenta creada"),
+            "resellers": panel.resellers_page(session),
+            "applications": panel.applications_page(session),
+            "audit": panel.audit_page(session),
         }
         for name, rendered in pages.items():
             with self.subTest(page=name):
