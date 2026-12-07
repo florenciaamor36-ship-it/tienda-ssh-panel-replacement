@@ -1,0 +1,1 @@
+Static visual reference preview. Synthetic data only; no functional admin actions.\n
