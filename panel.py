@@ -67,12 +67,85 @@ SPANISH_UI = {
     "Request is too large": "La solicitud supera el tamaño permitido.",
     "Unsupported form type": "El tipo de formulario no es compatible.",
     "Authentication required": "Debes iniciar sesión.",
+    "Account updated": "Cuenta actualizada.",
+    "Usage reset": "Consumo reiniciado.",
+    "User disconnected": "Cliente desconectado.",
+    "Account deleted": "Cuenta eliminada.",
+    "Secondary password saved; master password remains valid": "Contraseña secundaria guardada; la contraseña maestra sigue vigente.",
+    "Panel name updated": "Nombre del panel actualizado.",
+    "Telegram settings saved": "Configuración de Telegram guardada.",
+    "Backup created:": "Copia de seguridad creada:",
     "Incorrect username or password.": "El usuario o la contraseña son incorrectos.",
+    "Authenticator code": "Código de autenticación",
+    "کاربر یا مدت افزایش معتبر نیست": "El cliente o el período de extensión no son válidos.",
+    "کاربر یا حجم افزایش معتبر نیست": "El cliente o el aumento de cuota no son válidos.",
+    "حجم این کاربر نامحدود است و نیازی به افزایش ندارد": "La cuota de este cliente es ilimitada; no hace falta aumentarla.",
+    "کاربر یا تعداد اتصال معتبر نیست": "El cliente o la cantidad de conexiones no son válidos.",
+    "Telegram ID اعلان باید فقط عدد و بین ۵ تا ۲۰ رقم باشد": "El ID de Telegram para avisos debe contener entre 5 y 20 dígitos.",
+    "نام کانال باید با @ شروع شود": "El nombre del canal debe comenzar con @.",
+    "اجازه ساخت زیرنماینده فعال نیست": "No tienes permiso para crear subrevendedores.",
+    "شاخه بالاتر نامعتبر است": "El revendedor superior no es válido.",
+    "Telegram ID اعلان معتبر نیست": "El ID de Telegram para avisos no es válido.",
+    "ابتدا کاربران و زیرنمایندگان این شاخه را منتقل یا حذف کنید": "Primero reasigna o elimina los clientes y subrevendedores de esta rama.",
+    "نام پلن لازم است": "El nombre del plan es obligatorio.",
+    "مدت پلن معتبر نیست": "La duración del plan no es válida.",
+    "مدت پلن بیش از پنج سال است": "La duración del plan no puede superar cinco años.",
+    "حجم پلن باید بیشتر از صفر باشد": "La cuota del plan debe ser mayor que cero.",
+    "تعداد اتصال معتبر نیست": "La cantidad de conexiones no es válida.",
+    "پلن پیدا نشد": "No se encontró el plan.",
+    "درخواست پیدا نشد": "No se encontró la solicitud.",
+    "نام کاربری یا رمز اولیه معتبر نیست": "El usuario o la contraseña inicial no son válidos.",
+    "درخواست خرید پیدا نشد": "No se encontró la solicitud de compra.",
+    "این شماره قبلاً در شاخه فروش دیگری ثبت شده است": "Este teléfono ya está registrado en otra rama de ventas.",
     "Edit": "Editar",
     "Users": "Cuentas",
     "Delete": "Eliminar",
     "Delete this reseller? Their customers must be removed first.": "¿Eliminar este revendedor? Primero hay que reasignar o eliminar sus clientes.",
     "Management of secure access sales": "Gestión de ventas y accesos seguros",
+    "Login": "Iniciar sesión",
+    "Login failed": "No se pudo iniciar sesión",
+    "Invalid credentials.": "El usuario, la contraseña o el código son incorrectos.",
+    "Try again": "Volver a intentar",
+    "User not found.": "No se encontró el cliente.",
+    "Reseller not found.": "No se encontró el revendedor.",
+    "Audit log": "Registro de actividad",
+    "Time (UTC)": "Fecha y hora (UTC)",
+    "تلگرام": "Telegram",
+    "بالاتر": "superior",
+    "این پلن حذف شود؟ سابقه سفارش‌های قبلی حفظ می‌شود.": "¿Eliminar este plan? Se conservará el historial de pedidos anteriores.",
+    "این پلن حذف شود؟ سابقه سفارش‌های قبلی حفظ می‌شود.": "¿Eliminar este plan? Se conservará el historial de pedidos anteriores.",
+    "Actor": "Usuario que realizó la acción",
+    "Action": "Acción",
+    "Target": "Elemento afectado",
+    "Source": "IP de origen",
+    "pending": "Pendiente",
+    "approved": "Aprobada",
+    "rejected": "Rechazada",
+    "completed": "Completada",
+    "login.success": "Inicio de sesión correcto",
+    "login.failed": "Inicio de sesión fallido",
+    "logout": "Cierre de sesión",
+    "user.create": "Alta de cliente",
+    "user.update": "Edición de cliente",
+    "user.delete": "Baja de cliente",
+    "user.config_view": "Consulta de configuración",
+    "user.usage_reset": "Reinicio de consumo",
+    "user.password_regenerate": "Regeneración de contraseña",
+    "user.disconnect": "Desconexión de cliente",
+    "admin.secondary_password_change": "Cambio de contraseña secundaria",
+    "brand.update": "Actualización de identidad del panel",
+    "telegram.settings": "Cambio de configuración de Telegram",
+    "reseller.create": "Alta de revendedor",
+    "reseller.update": "Edición de revendedor",
+    "reseller.delete": "Baja de revendedor",
+    "plan.create": "Creación de plan",
+    "plan.toggle": "Cambio de estado del plan",
+    "plan.delete": "Eliminación de plan",
+    "reseller.application_approved": "Aprobación de solicitud de revendedor",
+    "reseller.application_rejected": "Rechazo de solicitud de revendedor",
+    "purchase.fulfilled": "Activación de compra",
+    "request.failed": "Solicitud fallida",
+    "request.error": "Error en solicitud",
     "مثلاً فروشگاه پارس": "por ejemplo, La Clave Argentina",
     "مثلاً 123456789": "por ejemplo, 123456789",
     "ماه ۳۰روزه": "meses (30 días)",
@@ -114,6 +187,26 @@ SPANISH_UI = {
     "به راه‌بان خوش آمدید": "Bienvenido al panel de gestión SSH",
     "نمایندگان، اعتبار حجمی، پلن‌ها، مشتریان و مصرف زنده را یک‌جا مدیریت کنید.": "Administra revendedores, cuotas de tráfico, planes, clientes y consumo en tiempo real desde un solo lugar.",
     "هنوز نماینده‌ای ساخته نشده است.": "Todavía no hay revendedores.",
+    "هنوز زیرنماینده‌ای ساخته نشده است.": "Todavía no hay subrevendedores.",
+    "ورودی شبکه فروش": "Solicitudes de la red de ventas",
+    "تأیید درخواست یک زیرنماینده دائمی می‌سازد. رمز اولیه فقط یک‌بار در گفت‌وگوی خصوصی همان کاربر با ربات ارسال می‌شود.": "Al aprobar una solicitud se crea un subrevendedor permanente. La contraseña inicial se envía una sola vez por mensaje privado del bot.",
+    "درخواستی وجود ندارد.": "No hay solicitudes.",
+    "رمز اولیه فقط یک‌بار در گفت‌وگوی خصوصی همان کاربر با ربات ارسال می‌شود.": "La contraseña inicial se envía una sola vez por mensaje privado del bot.",
+    "تأیید درخواست": "Aprobar solicitud",
+    "رد درخواست": "Rechazar solicitud",
+    "تأیید و ساخت پنل": "Aprobar y crear panel",
+    "نام کاربری پنل": "Usuario del panel",
+    "رمز ورود اولیه": "Contraseña inicial",
+    "اعتبار اولیه (GiB)": "Crédito inicial (GiB)",
+    "درخواست خرید پلن": "Solicitudes de compra de planes",
+    "درخواست‌های پنل فروش": "Solicitudes para panel de ventas",
+    "درخواست خریدی وجود ندارد.": "No hay solicitudes de compra.",
+    "ساخت / تمدید اکانت": "Crear / renovar cuenta",
+    "درخواست‌های فروش": "Solicitudes de venta",
+    "رد شده": "Rechazada",
+    "تأیید شده": "Aprobada",
+    "توافقی": "A convenir",
+
     "هنوز نماینده‌ای برای شما پیدا نشده است.": "Todavía no tienes un revendedor asignado.",
     "ایجاد نماینده": "Crear revendedor",
     "نماینده دائم": "Revendedor permanente",
@@ -216,6 +309,7 @@ SPANISH_UI = {
     "فروش خصوصی": "Venta privada",
     "اعتبار باقی‌مانده": "Crédito disponible",
     "تخصیص یافته": "Asignado",
+    "اعتبار": "Crédito",
     "بدون انقضا": "Sin vencimiento",
     "ساختار چندسطحی": "Estructura multinivel",
     "ساخت پلن جدید": "Crear un plan",
@@ -278,7 +372,10 @@ def spanish_ui(text: str) -> str:
             pattern = rf"(?<![\u0600-\u06ff]){re.escape(source)}(?![\u0600-\u06ff])"
             text = re.sub(pattern, lambda _match, value=target: value, text)
         else:
-            text = text.replace(source, target)
+            # Translate visible words without rewriting route fragments like
+            # the /logout form action or identifiers containing the same text.
+            pattern = rf"(?<![A-Za-z0-9_./-]){re.escape(source)}(?![A-Za-z0-9_./-])"
+            text = re.sub(pattern, lambda _match, value=target: value, text)
     # This build is LTR Spanish. Remove Persian direction overrides from
     # upstream fragments; dates and all remaining copy are tracked separately.
     return text.replace(' dir="rtl"', '').replace('dir="rtl" ', '')
@@ -334,8 +431,18 @@ def run(
     )
 
 
+class ClosingConnection(sqlite3.Connection):
+    """Commit/rollback like sqlite's context manager, then release the handle."""
+
+    def __exit__(self, exc_type, exc_value, traceback_obj):
+        try:
+            return super().__exit__(exc_type, exc_value, traceback_obj)
+        finally:
+            self.close()
+
+
 def db() -> sqlite3.Connection:
-    conn = sqlite3.connect(DB_PATH, timeout=15)
+    conn = sqlite3.connect(DB_PATH, timeout=15, factory=ClosingConnection)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys=ON")
     conn.execute("PRAGMA busy_timeout=15000")
@@ -2785,6 +2892,30 @@ def applications_page(session: dict[str, object]) -> str:
     <tbody>{''.join(rendered) or '<tr><td>درخواستی وجود ندارد.</td></tr>'}</tbody></table></div></section>''', session)
 
 
+def audit_page(session: dict[str, object]) -> str:
+    with db() as conn:
+        if is_owner(session):
+            rows = conn.execute("SELECT * FROM audit_log ORDER BY id DESC LIMIT 250").fetchall()
+        else:
+            rows = conn.execute(
+                "SELECT * FROM audit_log WHERE actor=? OR actor=? ORDER BY id DESC LIMIT 250",
+                (str(session["u"]), f'telegram:{session["u"]}'),
+            ).fetchall()
+    rendered = "".join(
+        f"<tr><td>{html.escape(row['created_at'])}</td>"
+        f"<td>{html.escape(row['actor'])}</td>"
+        f"<td>{html.escape(row['action'])}</td>"
+        f"<td>{html.escape(row['target'])}</td>"
+        f"<td>{html.escape(row['source_ip'])}</td></tr>"
+        for row in rows
+    ) or '<tr><td colspan="5" class="muted">Todavía no hay registros.</td></tr>'
+    body = f'''<section class="card"><h2>Registro de actividad</h2><div class="table-wrap">
+    <table class="responsive"><thead><tr><th>Fecha y hora (UTC)</th><th>Usuario que realizó la acción</th><th>Acción</th>
+    <th>Elemento afectado</th><th>IP de origen</th></tr></thead><tbody>{rendered}</tbody></table>
+    </div></section>'''
+    return page("Registro de actividad", body, session)
+
+
 def plans_page(session: dict[str, object]) -> str:
     actor = str(session["u"])
     csrf = html.escape(str(session["csrf"]))
@@ -3069,27 +3200,7 @@ class Handler(BaseHTTPRequestHandler):
         elif parsed.path == "/clients":
             self.send_html(clients_page(session))
         elif parsed.path == "/audit":
-            with db() as conn:
-                if is_owner(session):
-                    rows = conn.execute("SELECT * FROM audit_log ORDER BY id DESC LIMIT 250").fetchall()
-                else:
-                    rows = conn.execute(
-                        "SELECT * FROM audit_log WHERE actor=? OR actor=? ORDER BY id DESC LIMIT 250",
-                        (str(session["u"]), f'telegram:{session["u"]}'),
-                    ).fetchall()
-            rendered = "".join(
-                f"<tr><td>{html.escape(row['created_at'])}</td>"
-                f"<td>{html.escape(row['actor'])}</td>"
-                f"<td>{html.escape(row['action'])}</td>"
-                f"<td>{html.escape(row['target'])}</td>"
-                f"<td>{html.escape(row['source_ip'])}</td></tr>"
-                for row in rows
-            )
-            body = f"""<section class="card"><h2>Audit log</h2><div class="table-wrap">
-            <table><thead><tr><th>Time (UTC)</th><th>Actor</th><th>Action</th>
-            <th>Target</th><th>Source</th></tr></thead><tbody>{rendered}</tbody></table>
-            </div></section>"""
-            self.send_html(page("Audit log", body, session))
+            self.send_html(audit_page(session))
         elif parsed.path == "/settings":
             self.send_html(settings_page(session))
         else:
@@ -3307,7 +3418,7 @@ class Handler(BaseHTTPRequestHandler):
                     )
                 reconcile_accounts()
                 audit(actor, "user.quick_extend", username, f"days={days}", self.source_ip)
-                self.redirect("/?notice=" + urllib.parse.quote(f"اعتبار {username} تا {jalali_datetime(expires_at)} افزایش یافت"))
+                self.redirect("/?notice=" + urllib.parse.quote(f"Vencimiento de {username} extendido hasta {jalali_datetime(expires_at)}."))
             elif parsed.path == "/users/quota-add":
                 username = form.get("username", "")
                 row = visible_user(session, username)
@@ -3329,7 +3440,7 @@ class Handler(BaseHTTPRequestHandler):
                     )
                 reconcile_accounts()
                 audit(actor, "user.quick_quota", username, f"gib={gib}", self.source_ip)
-                self.redirect("/?notice=" + urllib.parse.quote(f"{gib} گیگابایت به حجم {username} اضافه شد"))
+                self.redirect("/?notice=" + urllib.parse.quote(f"Se agregaron {gib} GiB de cuota a {username}."))
             elif parsed.path == "/users/connections":
                 username = form.get("username", "")
                 row = visible_user(session, username)
@@ -3345,7 +3456,7 @@ class Handler(BaseHTTPRequestHandler):
                 if len(user_processes().get(username, [])) > maximum:
                     disconnect_user(username)
                 audit(actor, "user.quick_connections", username, f"maximum={maximum}", self.source_ip)
-                self.redirect("/?notice=" + urllib.parse.quote(f"حداکثر اتصال {username} روی {maximum} تنظیم شد"))
+                self.redirect("/?notice=" + urllib.parse.quote(f"Máximo de conexiones simultáneas de {username}: {maximum}."))
             elif parsed.path == "/users/config":
                 username = form.get("username", "")
                 row = visible_user(session, username)
