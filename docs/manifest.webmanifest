@@ -1,0 +1,12 @@
+{
+  "name": "راه‌بان SSH",
+  "short_name": "راه‌بان",
+  "description": "پنل متن‌باز مدیریت تونل SSH و نمایندگان فروش.",
+  "start_url": "/rahbanssh/",
+  "scope": "/rahbanssh/",
+  "display": "standalone",
+  "background_color": "#06110f",
+  "theme_color": "#06110f",
+  "lang": "fa",
+  "dir": "rtl"
+}
