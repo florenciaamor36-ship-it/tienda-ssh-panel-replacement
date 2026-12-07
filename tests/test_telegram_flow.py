@@ -99,6 +99,50 @@ class TelegramFlowTests(unittest.TestCase):
         self.assertIn("Todavía no hay cuentas de clientes.", rendered)
         self.assertNotRegex(rendered, r"[\u0600-\u06ff]")
 
+    def test_reseller_account_visibility_is_isolated_and_observations_are_editable(self):
+        now = panel.iso_now()
+        with panel.db() as conn:
+            conn.executemany(
+                """INSERT INTO admins(username,salt,password_hash,role,parent_username,
+                traffic_credit,expires_on,enabled,created_at,updated_at)
+                VALUES(?,x'01',x'01','reseller','admin',10737418240,'2099-01-01',1,?,?)""",
+                [("seller_one", now, now), ("seller_two", now, now)],
+            )
+            conn.executemany(
+                """INSERT INTO users(username,owner_username,note,traffic_limit,
+                expires_on,created_at,updated_at) VALUES(?,?,?,?,?,?,?)""",
+                [
+                    ("ownclient", "seller_one", "Pago anotado por la dueña", 1073741824, "2099-01-01", now, now),
+                    ("otherclient", "seller_two", "Privado de otro vendedor", 1073741824, "2099-01-01", now, now),
+                ],
+            )
+        seller = {"u": "seller_one", "csrf": "test", "role": "reseller"}
+        self.assertIsNotNone(panel.visible_user(seller, "ownclient"))
+        self.assertIsNone(panel.visible_user(seller, "otherclient"))
+        form = panel.user_form(seller, panel.visible_user(seller, "ownclient"))
+        self.assertIn("Observaciones", form)
+        self.assertIn("Pago anotado por la dueña", form)
+        self.assertIn('name="note"', form)
+        self.assertIn('type="hidden" name="owner_username" value="seller_one"', form)
+        dashboard = panel.dashboard(seller, search="Privado de otro vendedor")
+        self.assertNotIn("otherclient", dashboard)
+        self.assertNotIn("Privado de otro vendedor", dashboard)
+
+    def test_reseller_credit_limits_and_account_expiry_are_enforced(self):
+        now = panel.iso_now()
+        with panel.db() as conn:
+            conn.execute(
+                """INSERT INTO admins(username,salt,password_hash,role,parent_username,
+                traffic_credit,expires_on,enabled,created_at,updated_at)
+                VALUES('seller',x'01',x'01','reseller','admin',1073741824,'2030-01-01',1,?,?)""",
+                (now, now),
+            )
+        panel.validate_reseller_allocation("seller", 1073741824, "2030-01-01")
+        with self.assertRaisesRegex(ValueError, "Not enough reseller credit"):
+            panel.validate_reseller_allocation("seller", 1073741825, "2030-01-01")
+        with self.assertRaisesRegex(ValueError, "expiry cannot exceed"):
+            panel.validate_reseller_allocation("seller", 1, "2030-01-02")
+
     def test_dashboard_search_and_status_filters_are_scoped_and_escaped(self):
         panel.sample_accounting = lambda: None
         panel.user_processes = lambda: {"cliente1": [{"ip": "192.0.2.1"}]}
