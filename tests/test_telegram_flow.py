@@ -83,6 +83,22 @@ class TelegramFlowTests(unittest.TestCase):
         self.assertIn("Windows — NetMod", help_text)
         self.assertIn("Windows — Nekoray", help_text)
 
+    def test_html_shell_uses_spanish_ltr_and_translates_navigation_copy(self):
+        rendered = panel.page("داشبورد", "<p>حساب‌های مشتریان</p>")
+        self.assertIn('<html lang="es" dir="ltr">', rendered)
+        self.assertIn("Panel principal", rendered)
+        self.assertIn("Cuentas de clientes", rendered)
+        self.assertNotIn('dir="rtl"', rendered)
+        self.assertNotIn("حساب‌های مشتریان", rendered)
+
+    def test_dashboard_empty_state_is_rendered_in_spanish(self):
+        panel.sample_accounting = lambda: None
+        panel.user_processes = lambda: {}
+        rendered = panel.dashboard({"u": "admin", "csrf": "test", "role": "owner"})
+        self.assertIn("Bienvenido al panel de gestión SSH", rendered)
+        self.assertIn("Todavía no hay cuentas de clientes.", rendered)
+        self.assertNotRegex(rendered, r"[\u0600-\u06ff]")
+
 
 if __name__ == "__main__":
     unittest.main()
