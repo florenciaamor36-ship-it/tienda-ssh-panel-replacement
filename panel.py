@@ -33,7 +33,167 @@ DATA = Path("/data")
 DB_PATH = DATA / "panel.db"
 SSH_DIR = DATA / "ssh"
 BACKUP_DIR = DATA / "backups"
-TITLE = os.environ.get("PANEL_TITLE", "Rahban · راه‌بان")
+TITLE = os.environ.get("PANEL_TITLE", "Panel SSH")
+
+# The upstream UI is Persian-first. Translate user-facing HTML at the rendering
+# boundary so route logic, database values, and Telegram flows remain unchanged.
+# This is an incremental UI localization layer; untranslated copy is tracked in
+# ROADMAP_ES.md and must not be treated as a finished Spanish release.
+SPANISH_UI = {
+    "مدیریت فروش دسترسی امن": "Gestión de ventas y accesos seguros",
+    "به راه‌بان خوش آمدید": "Bienvenido al panel de gestión SSH",
+    "نمایندگان، اعتبار حجمی، پلن‌ها، مشتریان و مصرف زنده را یک‌جا مدیریت کنید.": "Administra revendedores, cuotas de tráfico, planes, clientes y consumo en tiempo real desde un solo lugar.",
+    "هنوز نماینده‌ای ساخته نشده است.": "Todavía no hay revendedores.",
+    "هنوز نماینده‌ای برای شما پیدا نشده است.": "Todavía no tienes un revendedor asignado.",
+    "مالک": "Propietario",
+    "نماینده": "Revendedor",
+    "داشبورد": "Panel principal",
+    "ساخت کاربر": "Crear cliente",
+    "ساخت حساب": "Crear cuenta",
+    "ویرایش": "Editar",
+    "ویرایش مشتری": "Editar cliente",
+    "ساخت مشتری": "Crear cliente",
+    "حذف": "Eliminar",
+    "خروج": "Cerrar sesión",
+    "نمایندگان": "Revendedores",
+    "نماینده": "Revendedor",
+    "شبکه نمایندگان": "Red de revendedores",
+    "ساخت نماینده": "Crear revendedor",
+    "ساخت زیرنماینده": "Crear subrevendedor",
+    "ویرایش نماینده": "Editar revendedor",
+    "زیرنمایندگان": "Subrevendedores",
+    "پلن‌ها": "Planes",
+    "پلن فروش": "Plan de venta",
+    "پلن‌های فروش": "Planes de venta",
+    "درخواست‌ها": "Solicitudes",
+    "درخواست‌های فروش": "Solicitudes de venta",
+    "نرم‌افزارها": "Aplicaciones",
+    "نرم‌افزارهای اتصال": "Aplicaciones de conexión",
+    "گزارش": "Auditoría",
+    "تنظیمات": "Configuración",
+    "همه گروه‌ها": "Todos los grupos",
+    "فیلتر گروه": "Filtrar por grupo",
+    "اعمال فیلتر": "Aplicar filtro",
+    "کل کاربران": "Total de clientes",
+    "کاربران فعال": "Clientes activos",
+    "کاربران آنلاین": "Clientes conectados",
+    "ترافیک مصرف‌شده": "Tráfico consumido",
+    "تعداد نمایندگان": "Cantidad de revendedores",
+    "اعتبار باقی‌مانده": "Crédito disponible",
+    "حساب‌های مشتریان": "Cuentas de clientes",
+    "هنوز حساب مشتری ساخته نشده است.": "Todavía no hay cuentas de clientes.",
+    "کاربر": "Cliente",
+    "گروه": "Grupo",
+    "وضعیت": "Estado",
+    "مصرف": "Consumo",
+    "انقضا": "Vencimiento",
+    "اتصال": "Conexiones",
+    "آخرین IP": "Última IP",
+    "عملیات": "Acciones",
+    "کانفیگ": "Configuración",
+    "صفر کردن مصرف": "Reiniciar consumo",
+    "قطع اتصال": "Desconectar",
+    "کانفیگ جدید": "Regenerar acceso",
+    "مدیریت سریع": "Acciones rápidas",
+    "افزایش اعتبار": "Extender vencimiento",
+    "افزایش حجم": "Aumentar cuota",
+    "حداکثر اتصال هم‌زمان": "Máximo de conexiones simultáneas",
+    "شبکه فروش چندسطحی": "Red de ventas multinivel",
+    "گروه / نماینده": "Grupo / revendedor",
+    "نام کاربری": "Nombre de usuario",
+    "رمز عبور": "Contraseña",
+    "محدودیت حجم (GiB)": "Límite de tráfico (GiB)",
+    "صفر یعنی نامحدود.": "Cero significa ilimitado.",
+    "تاریخ انقضا UTC": "Fecha de vencimiento (UTC)",
+    "حداکثر اتصال هم‌زمان": "Máximo de conexiones simultáneas",
+    "یادداشت": "Nota",
+    "انصراف": "Cancelar",
+    "فعال": "Activo",
+    "غیرفعال": "Inactivo",
+    "منقضی": "Vencido",
+    "حجم تمام شده": "Cuota agotada",
+    "گروه غیرفعال": "Grupo inactivo",
+    "اعتبار گروه تمام شده": "Crédito del grupo agotado",
+    "دسترسی غیرمجاز": "Acceso no autorizado",
+    "اجازه ساخت زیرنماینده برای این حساب فعال نیست.": "Esta cuenta no tiene permiso para crear subrevendedores.",
+    "اجازه مدیریت زیرنمایندگان فعال نیست.": "No tienes permiso para administrar subrevendedores.",
+    "شاخه بالاتر": "Revendedor superior",
+    "نام کاربری نماینده": "Usuario del revendedor",
+    "رمز جدید (خالی یعنی بدون تغییر)": "Nueva contraseña (vacío = sin cambios)",
+    "رمز ورود پنل": "Contraseña del panel",
+    "اعتبار قابل فروش (GiB)": "Crédito asignable (GiB)",
+    "تاریخ پایان اعتبار": "Vencimiento del crédito",
+    "وضعیت پنل": "Estado del panel",
+    "نمایش در فهرست فروشندگان ربات": "Mostrar en la lista de vendedores del bot",
+    "اجازه ساخت زیرنماینده": "Permitir crear subrevendedores",
+    "نام عمومی فروشگاه یا نماینده": "Nombre público de la tienda o revendedor",
+    "یادداشت داخلی گروه": "Nota interna del grupo",
+    "راه تماس مشتری با نماینده": "Contacto del cliente con el revendedor",
+    "فروش عمومی": "Venta pública",
+    "فروش خصوصی": "Venta privada",
+    "اعتبار باقی‌مانده": "Crédito disponible",
+    "تخصیص یافته": "Asignado",
+    "بدون انقضا": "Sin vencimiento",
+    "ساختار چندسطحی": "Estructura multinivel",
+    "ساخت پلن جدید": "Crear un plan",
+    "نام پلن": "Nombre del plan",
+    "مدت": "Duración",
+    "دقیقه": "minutos",
+    "ساعت": "horas",
+    "روز": "días",
+    "ماه": "meses",
+    "حجم (GiB)": "Cuota (GiB)",
+    "اتصال هم‌زمان": "Conexiones simultáneas",
+    "متن قیمت؛ کاملاً اختیاری": "Precio (opcional)",
+    "توضیحات آزاد پلن": "Descripción del plan",
+    "ساخت پلن": "Crear plan",
+    "پلن‌های من": "Mis planes",
+    "مدت": "Duración",
+    "حجم": "Cuota",
+    "درخواست مشتریان": "Solicitudes de clientes",
+    "درخواست خرید پلن": "Solicitud de compra de plan",
+    "درخواست خریدی وجود ندارد.": "No hay solicitudes de compra.",
+    "درخواست‌های پنل فروش": "Solicitudes para abrir un panel de ventas",
+    "تأیید درخواست یک زیرنماینده دائمی می‌سازد.": "Al aprobar, se crea un subrevendedor permanente.",
+    "بررسی درخواست": "Revisar solicitud",
+    "تأیید و ساخت پنل": "Aprobar y crear panel",
+    "رد درخواست": "Rechazar solicitud",
+    "ساخت / تمدید اکانت": "Crear / renovar cuenta",
+    "شماره": "N.º",
+    "مشتری": "Cliente",
+    "تلفن": "Teléfono",
+    "تاریخ": "Fecha",
+    "پلن": "Plan",
+    "ورود به پنل راه‌بان": "Iniciar sesión en el panel SSH",
+    "ورود": "Iniciar sesión",
+    "حساب": "Cuenta",
+    "نرم‌افزارهای پیشنهادی اتصال": "Aplicaciones de conexión sugeridas",
+    "دانلود امن": "Descargas",
+    "نام و برند پنل": "Nombre e identidad del panel",
+    "ذخیره نام پنل": "Guardar nombre del panel",
+    "رمز ثانویه ورود": "Contraseña secundaria de acceso",
+    "رمز مستر یا رمز ثانویه فعلی": "Contraseña maestra o secundaria actual",
+    "رمز ثانویه جدید؛ حداقل ۸ کاراکتر": "Nueva contraseña secundaria (mínimo 8 caracteres)",
+    "ذخیره رمز ثانویه": "Guardar contraseña secundaria",
+    "ربات فروش و پشتیبانی": "Bot de ventas y soporte",
+    "ربات تلگرام": "Bot de Telegram",
+    "ذخیره تنظیمات ربات": "Guardar configuración del bot",
+    "نسخه‌های پشتیبان": "Copias de seguridad",
+    "ساخت نسخه پشتیبان": "Crear copia de seguridad",
+    "همه گروه‌ها": "Todos los grupos",
+    "پیشنهاد و بازخورد:": "Contacto y comentarios:",
+    "کپی شد": "Copiado",
+}
+
+
+def spanish_ui(text: str) -> str:
+    for source in sorted(SPANISH_UI, key=len, reverse=True):
+        text = text.replace(source, SPANISH_UI[source])
+    # This build is LTR Spanish. Remove Persian direction overrides from
+    # upstream fragments; dates and all remaining copy are tracked separately.
+    return text.replace(' dir="rtl"', '').replace('dir="rtl" ', '')
+
+
 CUSTOMER_PUBLIC_HOST = os.environ.get("CUSTOMER_PUBLIC_HOST", "127.0.0.1")
 CUSTOMER_PUBLIC_PORT = int(os.environ.get("CUSTOMER_PUBLIC_PORT", "22"))
 PANEL_PUBLIC_URL = os.environ.get(
@@ -2131,15 +2291,16 @@ def page(title: str, body: str, session: dict[str, object] | None = None) -> str
             <button class="secondary">خروج</button>
           </form>
         </div>"""
-    return f"""<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8">
+    rendered = f"""<!doctype html><html lang="es" dir="ltr"><head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>{html.escape(title)} · {html.escape(panel_title())}</title>
     <style>{STYLE}</style><script src="/app.js" defer></script></head><body><main>
     <div class="top"><div><h1>{html.escape(panel_title())}</h1>
     {f'<span class="role">{role} · {html.escape(str(session["u"]))}</span>' if session else ''}</div>{nav}</div>{body}
     <footer class="muted" style="text-align:center;margin:2rem 0 1rem">
-      پیشنهاد و بازخورد: <a dir="ltr" href="mailto:rahbanssh@gmail.com">rahbanssh@gmail.com</a>
+      Propuesta y comentarios: <a dir="ltr" href="mailto:rahbanssh@gmail.com">rahbanssh@gmail.com</a>
     </footer></main></body></html>"""
+    return spanish_ui(rendered)
 
 
 def customer_config(username: str, password: str) -> str:
