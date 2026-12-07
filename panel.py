@@ -2568,7 +2568,13 @@ def user_status(row: sqlite3.Row) -> tuple[str, str]:
     return (labels.get(reason, reason), "active" if allowed else "blocked")
 
 
-def dashboard(session: dict[str, object], notice: str = "", group: str = "") -> str:
+def dashboard(
+    session: dict[str, object],
+    notice: str = "",
+    group: str = "",
+    search: str = "",
+    status_filter: str = "all",
+) -> str:
     sample_accounting()
     processes = user_processes()
     actor = str(session["u"])
@@ -2592,6 +2598,33 @@ def dashboard(session: dict[str, object], notice: str = "", group: str = "") -> 
                 "SELECT * FROM users WHERE owner_username=? ORDER BY created_at DESC",
                 (actor,),
             ).fetchall()
+    search = search.strip().casefold()[:80]
+    allowed_statuses = {"all", "online", "active", "expired", "disabled", "quota"}
+    if status_filter not in allowed_statuses:
+        status_filter = "all"
+    filtered_rows = []
+    for row in rows:
+        username_value = str(row["username"])
+        matched_text = not search or search in " ".join(
+            str(row[key] or "") for key in ("username", "note", "owner_username")
+        ).casefold()
+        working, _reason = account_should_work(row)
+        is_online = bool(processes.get(username_value))
+        if status_filter == "online":
+            matched_status = is_online
+        elif status_filter == "active":
+            matched_status = working
+        elif status_filter == "disabled":
+            matched_status = not bool(row["enabled"])
+        elif status_filter == "expired":
+            matched_status = bool(row["enabled"]) and expiration_passed(row["expires_on"] or row["expires_at"])
+        elif status_filter == "quota":
+            matched_status = bool(row["traffic_limit"]) and int(row["used_bytes"]) >= int(row["traffic_limit"])
+        else:
+            matched_status = True
+        if matched_text and matched_status:
+            filtered_rows.append(row)
+    rows = filtered_rows
     total = len(rows)
     online = sum(1 for row in rows if processes.get(str(row["username"])))
     active = sum(1 for row in rows if account_should_work(row)[0])
@@ -2603,6 +2636,15 @@ def dashboard(session: dict[str, object], notice: str = "", group: str = "") -> 
         f'{"selected" if group == str(item["username"]) else ""}>{html.escape(str(item["username"]))}</option>'
         for item in resellers
     )
+    status_labels = {
+        "all": "Todos los estados", "online": "Conectados", "active": "Activos",
+        "expired": "Vencidos", "disabled": "Desactivados", "quota": "Cuota agotada",
+    }
+    status_options = "".join(
+        f'<option value="{key}"{" selected" if status_filter == key else ""}>{label}</option>'
+        for key, label in status_labels.items()
+    )
+    search_value = html.escape(search, quote=True)
     user_rows = []
     for row in rows:
         username = html.escape(str(row["username"]))
@@ -2671,13 +2713,16 @@ def dashboard(session: dict[str, object], notice: str = "", group: str = "") -> 
         <a class="btn" href="/resellers/new">ساخت نماینده</a></div>
         <div class="group-grid">{"".join(reseller_cards) or '<div class="group-card muted">هنوز نماینده‌ای ساخته نشده است.</div>'}</div></section>'''
         credit_metric = f'<div class="card metric"><span class="muted">تعداد نمایندگان</span><strong>{len(resellers)}</strong></div>'
-        filter_panel = f'''<form class="toolbar card" method="get" action="/"><div><label>فیلتر گروه</label>
-        <select name="group">{group_options}</select></div><div><button>اعمال فیلتر</button></div></form>'''
+        group_filter = f'<div><label>گروه</label><select name="group">{group_options}</select></div>'
     else:
         credit, allocated, remaining = reseller_allocation(actor)
         credit_metric = f'<div class="card metric"><span class="muted">اعتبار باقی‌مانده</span><strong>{human_bytes(remaining)}</strong><small class="muted"> از {human_bytes(credit)}</small></div>'
         group_panel = ""
-        filter_panel = ""
+        group_filter = ""
+    filter_panel = f'''<form class="toolbar card" method="get" action="/">
+      {group_filter}<div><label>Buscar usuario u observación</label><input name="q" maxlength="80" value="{search_value}" placeholder="Usuario, nota o grupo"></div>
+      <div><label>Estado</label><select name="status">{status_options}</select></div>
+      <div><button>Filtrar cuentas</button></div></form>'''
     body = f"""{notice_html}
     <section class="hero"><span class="eyebrow">مدیریت فروش دسترسی امن</span>
       <h2>به راه‌بان خوش آمدید</h2><p class="muted">نمایندگان، اعتبار حجمی، پلن‌ها، مشتریان و مصرف زنده را یک‌جا مدیریت کنید.</p></section><br>
@@ -3172,7 +3217,11 @@ class Handler(BaseHTTPRequestHandler):
             query = urllib.parse.parse_qs(parsed.query)
             notice = query.get("notice", [""])[-1]
             group = query.get("group", [""])[-1]
-            self.send_html(dashboard(session, notice[:300], group[:32]))
+            search = query.get("q", [""])[-1]
+            status_filter = query.get("status", ["all"])[-1]
+            self.send_html(
+                dashboard(session, notice[:300], group[:32], search[:80], status_filter[:16])
+            )
         elif parsed.path == "/users/new":
             self.send_html(user_form(session))
         elif parsed.path == "/users/edit":
