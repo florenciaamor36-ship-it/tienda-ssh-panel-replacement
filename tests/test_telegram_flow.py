@@ -99,6 +99,43 @@ class TelegramFlowTests(unittest.TestCase):
         self.assertIn("Todavía no hay cuentas de clientes.", rendered)
         self.assertNotRegex(rendered, r"[\u0600-\u06ff]")
 
+    def test_dashboard_search_and_status_filters_are_scoped_and_escaped(self):
+        panel.sample_accounting = lambda: None
+        panel.user_processes = lambda: {"cliente1": [{"ip": "192.0.2.1"}]}
+        with panel.db() as conn:
+            conn.executemany(
+                """INSERT INTO users(username,owner_username,note,expires_on,enabled,
+                traffic_limit,used_bytes,created_at,updated_at)
+                VALUES(?,?,?,?,?,?,?,?,?)""",
+                [
+                    ("cliente1", "admin", "Pagó enero", "2099-01-01", 1, 0, 0, panel.iso_now(), panel.iso_now()),
+                    ("cliente2", "admin", "Revisar renovación", "2000-01-01", 1, 0, 0, panel.iso_now(), panel.iso_now()),
+                    ("cliente3", "admin", "Cuenta pausada", "2099-01-01", 0, 0, 0, panel.iso_now(), panel.iso_now()),
+                    ("cliente4", "admin", "límite", "2099-01-01", 1, 100, 100, panel.iso_now(), panel.iso_now()),
+                ],
+            )
+        session = {"u": "admin", "csrf": "test", "role": "owner"}
+        by_note = panel.dashboard(session, search="PAGÓ ENERO")
+        self.assertIn("cliente1", by_note)
+        self.assertNotIn("cliente2", by_note)
+        self.assertIn("Pagó enero", by_note)
+        self.assertIn("name=\"q\"", by_note)
+        self.assertIn("name=\"status\"", by_note)
+        online = panel.dashboard(session, status_filter="online")
+        self.assertIn("cliente1", online)
+        self.assertNotIn("cliente2", online)
+        expired = panel.dashboard(session, status_filter="expired")
+        self.assertIn("cliente2", expired)
+        self.assertNotIn("cliente1", expired)
+        disabled = panel.dashboard(session, status_filter="disabled")
+        self.assertIn("cliente3", disabled)
+        self.assertNotIn("cliente1", disabled)
+        quota = panel.dashboard(session, status_filter="quota")
+        self.assertIn("cliente4", quota)
+        self.assertNotIn("cliente1", quota)
+        injection = panel.dashboard(session, search='"><script>alert(1)</script>')
+        self.assertNotIn('<script>alert(1)</script>', injection)
+
     def test_database_context_closes_connection(self):
         conn = panel.db()
         with conn:
