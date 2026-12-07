@@ -49,15 +49,16 @@ No se considera completo por tener una pantalla de demostración o porque compil
 - [ ] Completar ventas y renovaciones según el flujo de cuentas/planes, sin gestionar cobros.
 - [x] Integración de pasarela de pago y estados de pago fuera del alcance por decisión de Daniel; no implementar cobros, conciliación ni webhooks de pago.
 - [x] Retirar el estado/botón/bloqueo de pago añadido durante el prototipo: los pedidos pendientes vuelven a permitir la creación/renovación administrativa.
+- [x] Excluir del historial y los informes cualquier dato de cobro, pasarela o estado pagado/no pagado.
 - [~] El seguimiento de pagado/no pagado queda fuera del panel: anotación libre en Observaciones del cliente/cuenta/revendedor; asegurar que demos y cuentas creadas también dispongan de ese campo.
 - [ ] Cupones y reglas de validación; precios por moneda y registro de moneda/tipo de cambio sin alterar el histórico.
-- [ ] Panel de ventas, ingresos, pendientes e historial filtrable por período, producto, pasarela, cliente y estado.
+- [ ] Historial de solicitudes/altas/renovaciones filtrable por fecha, plan, cliente y revendedor; excluir ingresos, pasarelas y estados de pago.
 - [ ] Enlaces públicos de venta/renovación/prueba y comportamiento de cooldown configurable.
 - [ ] Entrega segura de credenciales al crear/renovar una cuenta por decisión del operador; el panel no verifica ni bloquea por pago.
 
 ## Etapa 5 — integraciones y API
 
-- [ ] API autenticada/documentada para cuentas, vendedores, renovaciones, pagos, pruebas, recuperación, servidores y CheckUser.
+- [ ] API autenticada/documentada para cuentas, vendedores, renovaciones, pruebas, recuperación, servidores y CheckUser; sin endpoints de cobro/pago.
 - [ ] Compatibilidad de integraciones requerida documentada con OpenAPI y colección Postman; cuotas, permisos, errores y versiones.
 - [ ] Correos SMTP, prueba de envío, recuperación de credenciales y avisos configurables; no persistir contraseñas en texto plano.
 - [ ] Integraciones de mensajes y bots con credenciales cifradas, rotación y permisos mínimos.
