@@ -1,0 +1,79 @@
+# Alcance y etapas — reemplazo completo del panel TIENDA SSH
+
+**Estado:** planificación + base técnica; en desarrollo. **No está listo para producción.**
+
+## Regla de trabajo
+
+Todo el panel se implementa, traduce y prueba primero en este repositorio y en entornos locales/de prueba aislados. **La instalación en una VPS se deja para la última etapa**, una vez completadas las funciones y pruebas, y con revisión del plan de despliegue. No se conecta ni modifica TIENDA SSH ni sus VPS durante el desarrollo.
+
+## Criterio de “panel completo”
+
+No se considera completo por tener una pantalla de demostración o porque compile. Debe cubrir los flujos funcionales que usa el panel actual, con controles de permisos, validaciones, persistencia, tratamiento de errores, pruebas automatizadas y documentación; los servicios externos (servidores SSH, pagos, correo y bots) deben poder probarse en sandbox sin tocar cuentas de clientes.
+
+## Etapa 0 — inventario y arquitectura (en curso)
+
+- [x] Crear repositorio público separado y conservar avisos/licencia de la base MIT.
+- [x] Registrar los módulos disponibles en Rahban y las principales brechas conocidas.
+- [x] Confirmar la suite existente del upstream: 3 pruebas pasan desde el directorio del proyecto.
+- [ ] Mapear cada pantalla/acción y cada entidad de datos contra el panel TIENDA SSH.
+- [ ] Definir modelos, roles/permisos, configuración y API antes de añadir módulos que dupliquen datos.
+- [ ] Sustituir credenciales de ejemplo y documentar gestión segura de secretos; nunca versionar secretos reales.
+
+## Etapa 1 — interfaz y administración en español
+
+- [ ] Traducir navegación, formularios, tablas, validaciones, errores, estados, correos y avisos a español claro/rioplatense.
+- [ ] Adaptar presentación visual para escritorio y móvil, conservar accesibilidad y formatos locales de fecha/hora/moneda.
+- [ ] Administración: roles y permisos explícitos, altas/bajas/edición de operadores, sesiones y cambios de contraseña.
+- [ ] Ajustes de marca, nombre, logo, colores, tema y experiencia PWA.
+- [ ] Plantillas editables por canal con vista previa y variables validadas.
+
+## Etapa 2 — núcleo de cuentas y servidores
+
+- [ ] Cuentas SSH: alta/edición, activación/desactivación, baja, renovación, expiración, reinicio de uso, regeneración de credenciales, desconexión y consulta de estado.
+- [ ] Pruebas/demos configurables con duración, conexiones, cuotas, vencimientos y controles de abuso.
+- [ ] Búsqueda y filtros equivalentes para usuario/UUID, tipo, categoría, titular, vigencia, estado y conexiones.
+- [ ] Servidores y nodos: configuración, categorías, estado, sincronización/reintentos y manejo visible de fallas.
+- [ ] Especificar cuáles protocolos adicionales serán obligatorios: V2Ray/Xray o cuenta combinada. Rahban verificado hasta ahora parte del túnel SSH; no prometer paridad de protocolos aún.
+- [ ] Límites por dispositivo y compatibilidad CheckUser con DTunnel y Conecta4G/5G; fuentes externas en cascada si se confirma la necesidad.
+
+## Etapa 3 — clientes y revendedores
+
+- [ ] Gestión de revendedores y subrevendedores con aislamiento por dueño, estados, permisos y límites.
+- [ ] Créditos/suscripciones, asignación y liquidación de recursos, vigencias, planes y descuentos por tramo.
+- [ ] Vista por revendedor de sus clientes/cuentas, actividad, consumos y renovaciones.
+- [ ] Avisos/notificaciones para cambios importantes, pedidos y vencimientos.
+
+## Etapa 4 — operación comercial
+
+- [ ] Venta y renovación automatizada; aprobación/conciliación de pago y manejo idempotente de webhooks.
+- [ ] Pasarelas requeridas elegidas explícitamente y probadas en sandbox antes de habilitar producción.
+- [ ] Cupones y reglas de validación; precios por moneda y registro de moneda/tipo de cambio sin alterar el histórico.
+- [ ] Panel de ventas, ingresos, pendientes e historial filtrable por período, producto, pasarela, cliente y estado.
+- [ ] Enlaces públicos de venta/renovación/prueba y comportamiento de cooldown configurable.
+- [ ] Entrega segura de credenciales tras pago confirmado; no revelar contraseñas antes de la confirmación.
+
+## Etapa 5 — integraciones y API
+
+- [ ] API autenticada/documentada para cuentas, vendedores, renovaciones, pagos, pruebas, recuperación, servidores y CheckUser.
+- [ ] Compatibilidad de integraciones requerida documentada con OpenAPI y colección Postman; cuotas, permisos, errores y versiones.
+- [ ] Correos SMTP, prueba de envío, recuperación de credenciales y avisos configurables; no persistir contraseñas en texto plano.
+- [ ] Integraciones de mensajes y bots con credenciales cifradas, rotación y permisos mínimos.
+- [ ] Backups automáticos/manuales con cifrado, retención y restauración probada.
+- [ ] Logs de auditoría consultables y protegidos frente a cambios/eliminación accidental.
+
+## Etapa 6 — calidad, seguridad y entrega
+
+- [ ] Pruebas unitarias, integración, permisos/aislamiento y flujos completos; no depender solo de las 3 pruebas del upstream.
+- [ ] Pruebas de interfaz y API en entorno local con datos sintéticos.
+- [ ] Prueba de instalación/restauración en una máquina desechable, sin importar una VPS de trabajo.
+- [ ] Revisión de dependencias y licencias, análisis de secretos, backups, límites, CSRF, sesiones, cifrado y errores.
+- [ ] Manual en español para alta, renovación, demo, soporte, backup, restauración y recuperación ante fallos.
+- [ ] Criterios de aceptación firmados con pruebas de cada módulo y una demo completa verificable.
+- [ ] Recién al terminar las etapas anteriores: plan de instalación y migración con backup, rollback, ventana de mantenimiento y aprobación previa. La instalación real es una etapa separada y final.
+
+## Estado comprobado a la fecha
+
+- Repositorio separado creado; código base Rahban y documentación de upstream conservados.
+- Hay funcionalidades SSH, revendedores, planes, bot de Telegram, auditoría y backup en la base.
+- Tres pruebas de upstream pasan desde su carpeta de proyecto. Esto no valida integración, instalación ni conexión real.
+- No se implementaron todavía los módulos que faltan, no se desplegó y no hay cuentas reales migradas.
