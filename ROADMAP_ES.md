@@ -39,8 +39,8 @@ No se considera completo por tener una pantalla de demostración o porque compil
 
 ## Etapa 3 — clientes y revendedores
 
-- [ ] Gestión de revendedores y subrevendedores con aislamiento por dueño, estados, permisos y límites.
-- [ ] Créditos/suscripciones, asignación y liquidación de recursos, vigencias, planes y descuentos por tramo.
+- [~] Gestión básica de revendedores/subrevendedores y aislamiento por dueño; probados visibilidad y límites, pero faltan pruebas integrales de permisos, estados y flujos.
+- [~] Crédito y asignación con controles de saldo/vencimiento ya presentes; faltan suscripciones, liquidación de recursos, planes y descuentos por tramo.
 - [ ] Vista por revendedor de sus clientes/cuentas, actividad, consumos y renovaciones.
 - [ ] Avisos/notificaciones para cambios importantes, pedidos y vencimientos.
 
@@ -82,6 +82,6 @@ No se considera completo por tener una pantalla de demostración o porque compil
 - Se quitaron los planes de muestra en toman del alta nueva para no mostrar precios/moneda ajenos como si fueran configurados para Argentina; las configuraciones explícitas se conservan.
 - Se corrigió el cierre de conexiones SQLite en sus bloques de contexto, evitando acumular handles abiertos.
 - Hay funcionalidades SSH, revendedores, planes, bot de Telegram, auditoría y backup en la base.
-- Diez pruebas pasan con `ResourceWarning` tratado como error: comprueban renderizado en español, filtros de cuentas por búsqueda y estado con escaping HTML, acceso al contexto SQLite y ausencia de planes de muestra extranjeros. Esto no valida integración, instalación ni conexión real.
+- Doce pruebas pasan con `ResourceWarning` tratado como error: comprueban renderizado en español, filtros de cuentas por búsqueda y estado con escaping HTML, aislamiento de clientes entre revendedores, observaciones editables, límites de crédito/vencimiento, acceso al contexto SQLite y ausencia de planes de muestra extranjeros. Esto no valida integración, instalación ni conexión real.
 - No hay pasarela de pagos integrada y no se debe incluir un estado, botón ni bloqueo por pagado/no pagado. El control queda en manos de la usuaria, fuera del panel, con anotaciones libres en Observaciones. Los pedidos pendientes permiten el flujo normal de creación/renovación; pruebas verifican que no hay confirmación de pago requerida.
 - No se implementaron todavía los módulos que faltan, no se desplegó y no hay cuentas reales migradas.
