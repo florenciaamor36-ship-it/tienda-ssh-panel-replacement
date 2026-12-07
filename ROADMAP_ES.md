@@ -21,8 +21,8 @@ No se considera completo por tener una pantalla de demostración o porque compil
 
 ## Etapa 1 — interfaz y administración en español
 
-- [~] Añadir traducción inicial de navegación, dashboard, formularios de cuenta/revendedor/planes, ajustes, descargas y entrega de credenciales; establecer `lang=es` y dirección LTR.
-- [ ] Completar traducción del resto de pantallas, tablas, validaciones, errores, estados, correos, avisos y mensajes de Telegram a español claro/rioplatense.
+- [~] Añadir traducción inicial de navegación, dashboard, formularios de cuenta/revendedor/planes, ajustes, descargas, entrega de credenciales, solicitudes de venta, registro de actividad y errores habituales; establecer `lang=es` y dirección LTR.
+- [ ] Completar traducción de pantallas, avisos dinámicos, correos y mensajes del bot de Telegram a español claro/rioplatense.
 - [ ] Adaptar presentación visual para escritorio y móvil, conservar accesibilidad y formatos locales de fecha/hora/moneda.
 - [ ] Administración: roles y permisos explícitos, altas/bajas/edición de operadores, sesiones y cambios de contraseña.
 - [ ] Ajustes de marca, nombre, logo, colores, tema y experiencia PWA.
@@ -75,8 +75,9 @@ No se considera completo por tener una pantalla de demostración o porque compil
 ## Estado comprobado a la fecha
 
 - Repositorio separado creado; código base Rahban y documentación de upstream conservados.
-- Traducción inicial de navegación, dashboard y formularios de cuenta/revendedor/planes, ajustes, descargas y entrega de credenciales; quedan pantallas y mensajes por traducir.
+- Traducción inicial de navegación, dashboard, formularios, descargas, entrega de credenciales, solicitudes de venta y registro de actividad; aún quedan pantallas, avisos dinámicos y mensajes del bot.
 - Se quitaron los planes de muestra en toman del alta nueva para no mostrar precios/moneda ajenos como si fueran configurados para Argentina; las configuraciones explícitas se conservan.
+- Se corrigió el cierre de conexiones SQLite en sus bloques de contexto, evitando acumular handles abiertos.
 - Hay funcionalidades SSH, revendedores, planes, bot de Telegram, auditoría y backup en la base.
-- Seis pruebas pasan desde la carpeta del proyecto, incluyendo renderizado en español de formularios y ausencia de planes de muestra extranjeros en una instalación nueva. Esto no valida integración, instalación ni conexión real.
+- Nueve pruebas pasan con `ResourceWarning` tratado como error: comprueban renderizado en español de pantallas vacías y con datos sintéticos, acceso al contexto SQLite y ausencia de planes de muestra extranjeros. Esto no valida integración, instalación ni conexión real.
 - No se implementaron todavía los módulos que faltan, no se desplegó y no hay cuentas reales migradas.
