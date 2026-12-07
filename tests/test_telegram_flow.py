@@ -147,20 +147,13 @@ class TelegramFlowTests(unittest.TestCase):
             with self.subTest(page=name):
                 self.assertNotRegex(rendered, r"[\u0600-\u06ff]")
         applications = panel.applications_page(session)
-        self.assertIn("Todavía no hay una pasarela de pago conectada.", applications)
-        self.assertIn('action="/purchases/confirm-payment"', applications)
-        self.assertNotIn('action="/purchases/fulfill"', applications)
-        with self.assertRaisesRegex(ValueError, "not found"):
-            panel.confirm_purchase_payment(1, "otro-vendedor")
-        panel.confirm_purchase_payment(1, "admin", owner=True)
-        with panel.db() as conn:
-            status = conn.execute("SELECT status FROM purchase_requests WHERE id=1").fetchone()[0]
-        self.assertEqual(status, "payment_confirmed")
-        confirmed = panel.applications_page(session)
-        self.assertIn('action="/purchases/fulfill"', confirmed)
-        self.assertNotIn('action="/purchases/confirm-payment"', confirmed)
-        with self.assertRaisesRegex(ValueError, "not awaiting"):
-            panel.confirm_purchase_payment(1, "admin", owner=True)
+        self.assertIn("No hay una pasarela de pago integrada.", applications)
+        self.assertIn("Observaciones", applications)
+        self.assertIn('action="/purchases/fulfill"', applications)
+        self.assertNotIn("Confirmar pago recibido", applications)
+        self.assertNotIn('/purchases/confirm-payment', applications)
+        self.assertIn("Observaciones", panel.user_form(session))
+        self.assertIn("Observaciones del revendedor", panel.reseller_form(session))
         self.assertIn('action="/logout"', panel.page("Test", "", session))
 
     def test_admin_forms_and_customer_credentials_render_in_spanish(self):
