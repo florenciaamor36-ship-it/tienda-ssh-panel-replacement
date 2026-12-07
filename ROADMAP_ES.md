@@ -46,14 +46,14 @@ No se considera completo por tener una pantalla de demostración o porque compil
 
 ## Etapa 4 — operación comercial
 
-- [ ] Venta y renovación automatizada; aprobación/conciliación de pago y manejo idempotente de webhooks.
-- [ ] Pasarelas requeridas elegidas explícitamente por Daniel y probadas en sandbox antes de habilitar producción; actualmente no hay pasarela integrada.
+- [ ] Completar ventas y renovaciones según el flujo de cuentas/planes, sin gestionar cobros.
+- [x] Integración de pasarela de pago y estados de pago fuera del alcance por decisión de Daniel; no implementar cobros, conciliación ni webhooks de pago.
 - [x] Retirar el estado/botón/bloqueo de pago añadido durante el prototipo: los pedidos pendientes vuelven a permitir la creación/renovación administrativa.
-- [~] No agregar pasarela ni estados de pagado/no pagado. La usuaria controla eso fuera del panel y puede anotarlo en Observaciones libre del cliente/cuenta y del panel de revendedor; asegurar que las demos y cuentas creadas también dispongan de observaciones.
+- [~] El seguimiento de pagado/no pagado queda fuera del panel: anotación libre en Observaciones del cliente/cuenta/revendedor; asegurar que demos y cuentas creadas también dispongan de ese campo.
 - [ ] Cupones y reglas de validación; precios por moneda y registro de moneda/tipo de cambio sin alterar el histórico.
 - [ ] Panel de ventas, ingresos, pendientes e historial filtrable por período, producto, pasarela, cliente y estado.
 - [ ] Enlaces públicos de venta/renovación/prueba y comportamiento de cooldown configurable.
-- [ ] Entrega segura de credenciales tras pago confirmado; no revelar contraseñas antes de la confirmación.
+- [ ] Entrega segura de credenciales al crear/renovar una cuenta por decisión del operador; el panel no verifica ni bloquea por pago.
 
 ## Etapa 5 — integraciones y API
 
