@@ -21,7 +21,8 @@ No se considera completo por tener una pantalla de demostración o porque compil
 
 ## Etapa 1 — interfaz y administración en español
 
-- [ ] Traducir navegación, formularios, tablas, validaciones, errores, estados, correos y avisos a español claro/rioplatense.
+- [~] Añadir primera capa de traducción de la navegación y el dashboard, establecer `lang=es` y dirección LTR; la traducción del resto de pantallas está pendiente.
+- [ ] Traducir formularios, tablas, validaciones, errores, estados, correos y avisos restantes a español claro/rioplatense.
 - [ ] Adaptar presentación visual para escritorio y móvil, conservar accesibilidad y formatos locales de fecha/hora/moneda.
 - [ ] Administración: roles y permisos explícitos, altas/bajas/edición de operadores, sesiones y cambios de contraseña.
 - [ ] Ajustes de marca, nombre, logo, colores, tema y experiencia PWA.
@@ -74,6 +75,7 @@ No se considera completo por tener una pantalla de demostración o porque compil
 ## Estado comprobado a la fecha
 
 - Repositorio separado creado; código base Rahban y documentación de upstream conservados.
+- Primera capa de interfaz en español para navegación y dashboard; validación de estado vacío del dashboard añadida.
 - Hay funcionalidades SSH, revendedores, planes, bot de Telegram, auditoría y backup en la base.
-- Tres pruebas de upstream pasan desde su carpeta de proyecto. Esto no valida integración, instalación ni conexión real.
+- Cuatro pruebas pasan desde su carpeta de proyecto, incluyendo la traducción del dashboard. Esto no valida integración, instalación ni conexión real.
 - No se implementaron todavía los módulos que faltan, no se desplegó y no hay cuentas reales migradas.
