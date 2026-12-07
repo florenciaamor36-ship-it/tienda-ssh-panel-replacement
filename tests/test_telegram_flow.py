@@ -99,6 +99,26 @@ class TelegramFlowTests(unittest.TestCase):
         self.assertIn("Todavía no hay cuentas de clientes.", rendered)
         self.assertNotRegex(rendered, r"[\u0600-\u06ff]")
 
+    def test_default_install_does_not_seed_foreign_currency_sales_plans(self):
+        with panel.db() as conn:
+            count = conn.execute("SELECT COUNT(*) FROM service_plans").fetchone()[0]
+        self.assertEqual(count, 0)
+
+    def test_admin_forms_and_customer_credentials_render_in_spanish(self):
+        session = {"u": panel.ADMIN_USERNAME, "csrf": "test", "role": "owner"}
+        pages = {
+            "account": panel.user_form(session),
+            "reseller": panel.reseller_form(session),
+            "plans": panel.plans_page(session),
+            "settings": panel.settings_page(session),
+            "clients": panel.clients_page(session),
+            "credentials": panel.credential_page(session, "cliente1", "ClaveSegura123", "Cuenta creada"),
+        }
+        for name, rendered in pages.items():
+            with self.subTest(page=name):
+                self.assertNotRegex(rendered, r"[\u0600-\u06ff]")
+                self.assertNotIn('dir="rtl"', rendered)
+
 
 if __name__ == "__main__":
     unittest.main()
