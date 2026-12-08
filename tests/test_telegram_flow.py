@@ -129,6 +129,39 @@ class TelegramFlowTests(unittest.TestCase):
         self.assertNotIn("otherclient", dashboard)
         self.assertNotIn("Privado de otro vendedor", dashboard)
 
+    def test_account_observations_save_and_render_escaped_in_edit_form(self):
+        now = panel.iso_now()
+        panel.insert_panel_user(
+            username="note_customer", traffic_limit=1024**3, expires_on="2099-01-01",
+            expires_at="", max_connections=1, enabled=1, note="Anterior", password_hash="mock",
+            credential_token="mock", owner_username=panel.ADMIN_USERNAME, source="panel", created_at=now,
+        )
+        session = {"u": panel.ADMIN_USERNAME, "csrf": "owner-csrf", "role": "owner"}
+        fake = type("FakeRequest", (), {})()
+        fake.path = "/users/update"
+        fake.source_ip = "127.0.0.1"
+        fake.read_form = lambda: {
+            "csrf": "owner-csrf", "username": "note_customer", "owner_username": panel.ADMIN_USERNAME,
+            "limit_gb": "1", "expires_on": "2099-01-01", "max_connections": "1", "enabled": "1",
+            "note": "Llamar <cliente> & confirmar renovación",
+        }
+        fake.require_session = lambda: session
+        fake.require_csrf = lambda _session, form: form.get("csrf") == session["csrf"]
+        fake.redirect = lambda location, cookie=None: setattr(fake, "response", (302, location))
+        fake.send_html = lambda content, status=200: setattr(fake, "response", (status, content))
+        with patch.object(panel, "reconcile_accounts"):
+            panel.Handler.do_POST(fake)
+        self.assertEqual(fake.response[0], 302)
+        with panel.db() as conn:
+            row = conn.execute("SELECT note FROM users WHERE username='note_customer'").fetchone()
+        self.assertEqual(row["note"], "Llamar <cliente> & confirmar renovación")
+        rendered = panel.user_form(session, panel.visible_user(session, "note_customer"))
+        self.assertIn("Observaciones", rendered)
+        self.assertIn("Llamar &lt;cliente&gt; &amp; confirmar renovación", rendered)
+        self.assertNotIn("Llamar <cliente>", rendered)
+        self.assertIn("Editar cuenta", rendered)
+        self.assertNotRegex(rendered, r"[\u0600-\u06ff]")
+
     def test_admin_trial_form_has_duration_and_persistent_observations_field(self):
         session = {"u": panel.ADMIN_USERNAME, "csrf": "test-csrf", "role": "owner"}
         rendered = panel.user_form(session, test_mode=True)

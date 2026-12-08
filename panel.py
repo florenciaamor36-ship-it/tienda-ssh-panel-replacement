@@ -2864,19 +2864,25 @@ def user_form(
             f'{html.escape(str(item["username"]))} ({html.escape(str(item["role"]))})</option>'
             for item in owners
         )
-        owner_field = f'<div><label>گروه / نماینده</label><select name="owner_username">{owner_options}</select></div>'
+        owner_field = f'<div><label>Vendedor responsable</label><select name="owner_username">{owner_options}</select></div>'
     else:
         owner_field = f'<input type="hidden" name="owner_username" value="{html.escape(str(session["u"]), quote=True)}">'
     csrf = html.escape(str(session["csrf"]))
     action = "/users/update" if editing else "/users/create"
     if not editing and is_test:
         action = "/users/create-test"
-    heading = "ویرایش مشتری" if editing else ("Crear prueba SSH" if is_test else "ساخت مشتری")
+    heading = "Editar cuenta" if editing else ("Crear prueba SSH" if is_test else "Crear cuenta")
     trial_options = "" if not is_test or editing else '''<div><label>Duración de la prueba</label><select name="test_hours" required>
       <option value="2">2 horas</option><option value="6">6 horas</option>
       <option value="12">12 horas</option><option value="24">24 horas</option>
     </select><span class="muted">La cuenta se deshabilita al vencer.</span></div>'''
     test_banner = '<div class="notice">Prueba SSH temporal · el vencimiento se calcula desde la creación.</div>' if is_test else ""
+    password_label = "Nueva contraseña (opcional)" if editing else "Contraseña (opcional)"
+    username_label = "Usuario" if editing else "Usuario"
+    limit_label = "Límite de tráfico (GiB)"
+    maximum_label = "Máximo de conexiones simultáneas"
+    status_label = "Estado de la cuenta"
+    note_label = "Observaciones"
     form_fields = f'<input type="hidden" name="is_test" value="1">' if is_test and not editing else ""
     expiry_field = (
         '<div><label>Vencimiento</label><span class="muted">Se calculará automáticamente al crear la prueba.</span></div>'
@@ -2892,32 +2898,32 @@ def user_form(
         else '<input name="username" required minlength="3" maxlength="32" pattern="[a-z][a-z0-9_-]{2,31}">'
     )
     password_help = (
-        "برای حفظ رمز فعلی خالی بگذارید."
+        "Dejá este campo vacío para conservar la contraseña actual."
         if editing
-        else "برای ساخت رمز قوی خودکار خالی بگذارید."
+        else "Dejalo vacío para generar una contraseña segura automáticamente."
     )
     error_html = f'<div class="notice error">{html.escape(error)}</div>' if error else ""
     body = f"""<section class="card" dir="rtl"><h2>{heading}</h2>{error_html}{test_banner}
     <form method="post" action="{action}">
       <input type="hidden" name="csrf" value="{csrf}">{form_fields}
       <div class="form-grid">
-        <div><label>نام کاربری</label>{username_field}</div>
-        <div><label>رمز عبور</label><input dir="ltr" type="password" name="password">
+        <div><label>{username_label}</label>{username_field}</div>
+        <div><label>{password_label}</label><input dir="ltr" type="password" name="password">
           <span class="muted">{password_help}</span></div>
         {owner_field}
         {trial_options}
-        <div><label>محدودیت حجم (GiB)</label><input dir="ltr" type="number" name="limit_gb" min="0" max="100000" step="0.001" value="{limit}">
-          <span class="muted">صفر یعنی نامحدود.</span></div>
+        <div><label>{limit_label}</label><input dir="ltr" type="number" name="limit_gb" min="0" max="100000" step="0.001" value="{limit}">
+          <span class="muted">Cero significa sin límite.</span></div>
         {expiry_field}
-        <div><label>حداکثر اتصال هم‌زمان</label><input dir="ltr" type="number"
+        <div><label>{maximum_label}</label><input dir="ltr" type="number"
           name="max_connections" min="1" max="{MAX_CONNECTIONS_PER_USER}" value="{maximum}"></div>
-        <div><label>وضعیت</label><select name="enabled">
+        <div><label>{status_label}</label><select name="enabled">
           <option value="1" {'selected' if enabled else ''}>فعال</option>
           <option value="0" {'selected' if not enabled else ''}>غیرفعال</option>
         </select></div>
       </div>
-      <label>یادداشت</label><textarea name="note" maxlength="500" rows="3">{note}</textarea>
-      <p><button>{heading}</button> <a class="btn secondary" href="/">انصراف</a></p>
+      <label>{note_label}</label><textarea name="note" maxlength="500" rows="3" placeholder="Anotá datos operativos, nunca contraseñas">{note}</textarea>
+      <p><button>{heading}</button> <a class="btn secondary" href="/">Cancelar</a></p>
     </form></section>"""
     return page(heading, body, session)
 
