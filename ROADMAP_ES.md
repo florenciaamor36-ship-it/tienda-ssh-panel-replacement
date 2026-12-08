@@ -32,8 +32,8 @@ No se considera completo por tener una pantalla de demostración o porque compil
 ## Etapa 2 — núcleo de cuentas y servidores
 
 - [ ] Cuentas SSH: alta/edición, activación/desactivación, baja, renovación, expiración, reinicio de uso, regeneración de credenciales, desconexión y consulta de estado.
-- [~] Formulario administrativo para pruebas SSH añadido a la copia funcional: duración 2/6/12/24 horas, conexiones, vencimiento automático con hora y Observaciones persistidas. Flujo real de alta sobre servidor SSH aislado, expiración automática, edición de notas y permisos requieren pruebas adicionales antes de considerarlo terminado.
-- [~] Añadir búsqueda por usuario/observaciones/grupo y filtros por conectado, activo, vencido, desactivado y cuota agotada en el panel; faltan UUID, tipo, categoría, vigencia detallada y conexiones.
+- [~] Formulario administrativo para pruebas SSH añadido a la copia funcional: duración 2/6/12/24 horas, conexiones, vencimiento automático con hora y Observaciones persistidas. La edición mantiene la hora exacta del vencimiento; el alta completa sobre servidor SSH aislado, expiración automática en servicio y permisos requieren pruebas adicionales antes de considerarlo terminado.
+- [~] Búsqueda por usuario/observaciones/grupo y filtros conectado, activo, vencido, desactivado, cuota agotada; añadido filtro persistente entre pruebas SSH y cuentas normales. Faltan UUID, tipos de protocolo/categoría del original y filtros completos de creador/vencimiento/conexiones.
 - [ ] Servidores y nodos: configuración, categorías, estado, sincronización/reintentos y manejo visible de fallas.
 - [ ] Especificar cuáles protocolos adicionales serán obligatorios: V2Ray/Xray o cuenta combinada. Rahban verificado hasta ahora parte del túnel SSH; no prometer paridad de protocolos aún.
 - [ ] Límites por dispositivo y compatibilidad CheckUser con DTunnel y Conecta4G/5G; fuentes externas en cascada si se confirma la necesidad.
@@ -57,14 +57,19 @@ No se considera completo por tener una pantalla de demostración o porque compil
 - [ ] Enlaces públicos de venta/renovación/prueba y comportamiento de cooldown configurable.
 - [ ] Entrega segura de credenciales al crear/renovar una cuenta por decisión del operador; el panel no verifica ni bloquea por pago.
 
-## Etapa 5 — integraciones y API
+## Etapa 5 — integraciones del panel (sin API de comunicación con VPS)
 
-- [ ] API autenticada/documentada para cuentas, vendedores, renovaciones, pruebas, recuperación, servidores y CheckUser; sin endpoints de cobro/pago.
-- [ ] Compatibilidad de integraciones requerida documentada con OpenAPI y colección Postman; cuotas, permisos, errores y versiones.
-- [ ] Correos SMTP, prueba de envío, recuperación de credenciales y avisos configurables; no persistir contraseñas en texto plano.
-- [ ] Integraciones de mensajes y bots con credenciales cifradas, rotación y permisos mínimos.
+- La API/conector que sincroniza o administra las VPS queda **diferida para después de completar, probar y aceptar el panel al 100%**, por decisión de Daniel. No empezar integración ni despliegue hacia VPS antes de esa aprobación.
+- La documentación de API que trae el ZIP es evidencia del frontend original; no se copia como backend ni como integración operativa.
+- [ ] Completar integraciones de correo y bots requeridas con credenciales cifradas, permisos mínimos y sandbox.
 - [ ] Backups automáticos/manuales con cifrado, retención y restauración probada.
 - [ ] Logs de auditoría consultables y protegidos frente a cambios/eliminación accidental.
+
+## Etapa posterior al panel completo — API de VPS (bloqueada hasta aceptación)
+
+- [ ] Solo tras aceptación explícita de paridad funcional del panel: diseñar API autenticada y versionada para comunicación con VPS, permisos mínimos, rotación/revocación de credenciales, límites, registros y modo de prueba.
+- [ ] Documentar contrato OpenAPI/colección Postman y probar primero contra servidores desechables; no conectar VPS existentes sin autorización específica.
+- [ ] Sin endpoints, estados, pasarelas ni conciliación de pagos.
 
 ## Etapa 6 — calidad, seguridad y entrega
 
@@ -83,6 +88,6 @@ No se considera completo por tener una pantalla de demostración o porque compil
 - Se quitaron los planes de muestra en toman del alta nueva para no mostrar precios/moneda ajenos como si fueran configurados para Argentina; las configuraciones explícitas se conservan.
 - Se corrigió el cierre de conexiones SQLite en sus bloques de contexto, evitando acumular handles abiertos.
 - Hay funcionalidades SSH, revendedores, planes, bot de Telegram, auditoría y backup en la base.
-- Quince pruebas pasan con `ResourceWarning` tratado como error: incluyen renderizado y filtros, aislamiento de revendedores, notas editables, límites, base de datos, y el formulario/modelo de pruebas SSH (duraciones válidas, marcador, conexiones, vencimiento exacto y nota persistente en SQLite). La creación de registros se prueba con almacenamiento local aislado; no se ejecutó `useradd`, no hubo servidor SSH real, integración, despliegue ni prueba en VPS.
+- Quince pruebas pasan con `ResourceWarning` tratado como error: incluyen renderizado y filtros, aislamiento de revendedores, notas editables, límites, base de datos, y el formulario/modelo de pruebas SSH (duraciones válidas, marcador, conexiones, vencimiento exacto, nota persistente en SQLite y conservación del vencimiento exacto al abrir el formulario de edición). La creación de registros se prueba con almacenamiento local aislado; no se ejecutó `useradd`, no hubo servidor SSH real, integración, despliegue ni prueba en VPS.
 - No hay pasarela de pagos integrada y no se debe incluir un estado, botón ni bloqueo por pagado/no pagado. El control queda en manos de la usuaria, fuera del panel, con anotaciones libres en Observaciones. Los pedidos pendientes permiten el flujo normal de creación/renovación; pruebas verifican que no hay confirmación de pago requerida.
 - No se implementaron todavía los módulos que faltan, no se desplegó y no hay cuentas reales migradas.

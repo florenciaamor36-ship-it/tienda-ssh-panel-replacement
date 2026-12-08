@@ -428,6 +428,13 @@ def trial_expiry(hours: int, now: dt.datetime | None = None) -> str:
     return (base + dt.timedelta(hours=hours)).replace(microsecond=0).isoformat()
 
 
+def expiry_for_account_update(row: sqlite3.Row, submitted_date: str | None) -> tuple[str | None, str]:
+    """Keep a timed trial's exact deadline when editing its note or limits."""
+    if str(row["source"]) == "panel_test":
+        return str(row["expires_on"] or submitted_date or "") or None, str(row["expires_at"] or "")
+    return submitted_date, ""
+
+
 def run(
     args: list[str],
     *,
@@ -2605,6 +2612,7 @@ def dashboard(
     group: str = "",
     search: str = "",
     status_filter: str = "all",
+    kind_filter: str = "all",
 ) -> str:
     sample_accounting()
     processes = user_processes()
@@ -2630,6 +2638,8 @@ def dashboard(
                 (actor,),
             ).fetchall()
     search = search.strip().casefold()[:80]
+    if kind_filter not in {"all", "tests", "accounts"}:
+        kind_filter = "all"
     allowed_statuses = {"all", "online", "active", "expired", "disabled", "quota"}
     if status_filter not in allowed_statuses:
         status_filter = "all"
@@ -2639,6 +2649,12 @@ def dashboard(
         matched_text = not search or search in " ".join(
             str(row[key] or "") for key in ("username", "note", "owner_username")
         ).casefold()
+        is_test_account = str(row["source"]) == "panel_test"
+        matched_kind = (
+            kind_filter == "all"
+            or (kind_filter == "tests" and is_test_account)
+            or (kind_filter == "accounts" and not is_test_account)
+        )
         working, _reason = account_should_work(row)
         is_online = bool(processes.get(username_value))
         if status_filter == "online":
@@ -2653,7 +2669,7 @@ def dashboard(
             matched_status = bool(row["traffic_limit"]) and int(row["used_bytes"]) >= int(row["traffic_limit"])
         else:
             matched_status = True
-        if matched_text and matched_status:
+        if matched_text and matched_status and matched_kind:
             filtered_rows.append(row)
     rows = filtered_rows
     total = len(rows)
@@ -2674,6 +2690,10 @@ def dashboard(
     status_options = "".join(
         f'<option value="{key}"{" selected" if status_filter == key else ""}>{label}</option>'
         for key, label in status_labels.items()
+    )
+    kind_options = "".join(
+        f'<option value="{key}"{" selected" if kind_filter == key else ""}>{label}</option>'
+        for key, label in (("all", "Cuentas y pruebas"), ("accounts", "Solo cuentas"), ("tests", "Solo pruebas"))
     )
     search_value = html.escape(search, quote=True)
     user_rows = []
@@ -2753,6 +2773,7 @@ def dashboard(
     filter_panel = f'''<form class="toolbar card" method="get" action="/">
       {group_filter}<div><label>Buscar usuario u observación</label><input name="q" maxlength="80" value="{search_value}" placeholder="Usuario, nota o grupo"></div>
       <div><label>Estado</label><select name="status">{status_options}</select></div>
+      <div><label>Tipo</label><select name="kind">{kind_options}</select></div>
       <div><button>Filtrar cuentas</button></div></form>'''
     body = f"""{notice_html}
     <section class="hero"><span class="eyebrow">مدیریت فروش دسترسی امن</span>
@@ -2817,6 +2838,8 @@ def user_form(
     expiry_field = (
         '<div><label>Vencimiento</label><span class="muted">Se calculará automáticamente al crear la prueba.</span></div>'
         if is_test and not editing else
+        f'<div><label>Vencimiento de la prueba</label><input type="hidden" name="expires_on" value="{expires}"><span>{html.escape(jalali_datetime(row["expires_at"] or row["expires_on"]))}</span><small class="muted">La hora exacta de vencimiento se conserva al editar.</small></div>'
+        if is_test and editing else
         f'<div><label>Fecha de vencimiento UTC</label><input type="date" name="expires_on" value="{expires}"></div>'
     )
     test_link = '<a class="btn secondary" href="/users/new?test=1">Crear prueba SSH</a> ' if not editing and not is_test else ""
@@ -3267,8 +3290,9 @@ class Handler(BaseHTTPRequestHandler):
             group = query.get("group", [""])[-1]
             search = query.get("q", [""])[-1]
             status_filter = query.get("status", ["all"])[-1]
+            kind_filter = query.get("kind", ["all"])[-1]
             self.send_html(
-                dashboard(session, notice[:300], group[:32], search[:80], status_filter[:16])
+                dashboard(session, notice[:300], group[:32], search[:80], status_filter[:16], kind_filter[:16])
             )
         elif parsed.path == "/users/new":
             test_mode = urllib.parse.parse_qs(parsed.query).get("test", [""])[-1] == "1"
@@ -3435,6 +3459,7 @@ class Handler(BaseHTTPRequestHandler):
                 )
                 limit = parse_limit_gb(form.get("limit_gb", ""))
                 expires = form.get("expires_on", "").strip() or None
+                expires, preserved_expiry = expiry_for_account_update(row, expires)
                 if expires:
                     dt.date.fromisoformat(expires)
                 maximum = int(
@@ -3459,13 +3484,14 @@ class Handler(BaseHTTPRequestHandler):
                             credential_token = encrypt_credential(password)
                             conn.execute(
                                 """
-                                UPDATE users SET traffic_limit=?, expires_on=?, expires_at='',
+                                UPDATE users SET traffic_limit=?, expires_on=?, expires_at=?,
                                   max_connections=?, enabled=?, note=?, password_hash=?,
                                   credential_token=?, owner_username=?, updated_at=? WHERE username=?
                                 """,
                                 (
                                     limit,
                                     expires,
+                                    preserved_expiry,
                                     maximum,
                                     enabled,
                                     note,
@@ -3479,13 +3505,14 @@ class Handler(BaseHTTPRequestHandler):
                         else:
                             conn.execute(
                                 """
-                                UPDATE users SET traffic_limit=?, expires_on=?, expires_at='',
+                                UPDATE users SET traffic_limit=?, expires_on=?, expires_at=?,
                                   max_connections=?, enabled=?, note=?, owner_username=?, updated_at=?
                                 WHERE username=?
                                 """,
                                 (
                                     limit,
                                     expires,
+                                    preserved_expiry,
                                     maximum,
                                     enabled,
                                     note,

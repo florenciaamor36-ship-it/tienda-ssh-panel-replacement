@@ -161,6 +161,10 @@ class TelegramFlowTests(unittest.TestCase):
         self.assertEqual(row["source"], "panel_test")
         self.assertEqual(row["note"], "Nota de prueba persistente")
         self.assertEqual(row["max_connections"], 1)
+        edit_form = panel.user_form({"u": panel.ADMIN_USERNAME, "csrf": "test", "role": "owner"}, row)
+        self.assertIn("La hora exacta de vencimiento se conserva al editar.", edit_form)
+        self.assertIn('type="hidden" name="expires_on"', edit_form)
+        self.assertEqual(panel.expiry_for_account_update(row, row["expires_on"]), (row["expires_on"], row["expires_at"]))
         remaining = panel.dt.datetime.fromisoformat(row["expires_at"]) - panel.utcnow()
         self.assertGreater(remaining.total_seconds(), 7100)
         self.assertLessEqual(remaining.total_seconds(), 7200)
@@ -202,6 +206,12 @@ class TelegramFlowTests(unittest.TestCase):
                     ("cliente4", "admin", "límite", "2099-01-01", 1, 100, 100, panel.iso_now(), panel.iso_now()),
                 ],
             )
+            conn.execute(
+                """INSERT INTO users(username,owner_username,note,expires_on,enabled,
+                traffic_limit,used_bytes,source,created_at,updated_at)
+                VALUES(?,?,?,?,?,?,?,?,?,?)""",
+                ("prueba1", "admin", "Nota de demo", "2099-01-01", 1, 0, 0, "panel_test", panel.iso_now(), panel.iso_now()),
+            )
         session = {"u": "admin", "csrf": "test", "role": "owner"}
         by_note = panel.dashboard(session, search="PAGÓ ENERO")
         self.assertIn("cliente1", by_note)
@@ -221,6 +231,13 @@ class TelegramFlowTests(unittest.TestCase):
         quota = panel.dashboard(session, status_filter="quota")
         self.assertIn("cliente4", quota)
         self.assertNotIn("cliente1", quota)
+        tests_only = panel.dashboard(session, kind_filter="tests")
+        self.assertIn("prueba1", tests_only)
+        self.assertIn('value="tests" selected', tests_only)
+        self.assertNotIn("cliente1", tests_only)
+        accounts_only = panel.dashboard(session, kind_filter="accounts")
+        self.assertIn("cliente1", accounts_only)
+        self.assertNotIn("prueba1", accounts_only)
         injection = panel.dashboard(session, search='"><script>alert(1)</script>')
         self.assertNotIn('<script>alert(1)</script>', injection)
 
