@@ -655,6 +655,7 @@ def initialize_database() -> None:
                 assigned_reseller TEXT NOT NULL,
                 plan_id INTEGER NOT NULL,
                 status TEXT NOT NULL DEFAULT 'pending',
+                note TEXT NOT NULL DEFAULT '',
                 created_at TEXT NOT NULL,
                 updated_at TEXT NOT NULL
             );
@@ -727,6 +728,11 @@ def initialize_database() -> None:
             conn.execute(
                 "ALTER TABLE service_plans ADD COLUMN deleted_at TEXT NOT NULL DEFAULT ''"
             )
+        purchase_columns = {
+            str(row["name"]) for row in conn.execute("PRAGMA table_info(purchase_requests)")
+        }
+        if "note" not in purchase_columns:
+            conn.execute("ALTER TABLE purchase_requests ADD COLUMN note TEXT NOT NULL DEFAULT ''")
         customer_columns = {
             str(row["name"]) for row in conn.execute("PRAGMA table_info(telegram_customers)")
         }
@@ -1104,6 +1110,26 @@ def visible_user(session: dict[str, object], username: str) -> sqlite3.Row | Non
             "SELECT * FROM users WHERE username=? AND owner_username=?",
             (username, str(session["u"])),
         ).fetchone()
+
+
+def save_operational_note(session: dict[str, object], entity: str, record_id: int, note: str) -> None:
+    """Save free-form operational observations without inferring payment state."""
+    actor = str(session["u"])
+    normalized = note.strip()[:500]
+    if entity == "purchase":
+        table, owner_column = "purchase_requests", "assigned_reseller"
+    elif entity == "application":
+        table, owner_column = "reseller_applications", "requested_parent"
+    else:
+        raise ValueError("Tipo de registro inválido")
+    with db() as conn:
+        row = conn.execute(
+            f"SELECT id,{owner_column} AS owner FROM {table} WHERE id=?", (record_id,)
+        ).fetchone()
+        if not row or (not is_owner(session) and str(row["owner"]) != actor):
+            raise ValueError("Registro no encontrado o sin permiso")
+        conn.execute(f"UPDATE {table} SET note=?,updated_at=? WHERE id=?", (normalized, iso_now(), record_id))
+    audit(actor, f"{entity}.note_update", str(record_id), f"length={len(normalized)}")
 
 
 def check_admin_totp(username: str, supplied: str) -> bool:
@@ -2993,9 +3019,13 @@ def applications_page(session: dict[str, object]) -> str:
             <label>انقضا</label><input type="date" name="expires_on" required>
             <p><button>تأیید و ساخت پنل</button></p></form>
             <form method="post" action="/applications/reject"><input type="hidden" name="csrf" value="{csrf}"><input type="hidden" name="id" value="{row['id']}"><button class="danger">رد درخواست</button></form></details>'''
+        note_form = f'''<form method="post" action="/applications/note"><input type="hidden" name="csrf" value="{csrf}">
+        <input type="hidden" name="entity" value="application"><input type="hidden" name="id" value="{row['id']}">
+        <textarea name="note" maxlength="500" rows="2" aria-label="Observaciones" placeholder="Observaciones libres">{html.escape(str(row['note'] or ''))}</textarea>
+        <button class="secondary">Guardar observaciones</button></form>'''
         rendered.append(f'''<tr><td data-label="شماره">#{row['id']}</td><td data-label="تلگرام">{html.escape(str(row['telegram_username'] or row['telegram_id']))}</td>
         <td data-label="تلفن"><code>{html.escape(str(row['phone']))}</code></td><td data-label="نماینده بالاتر">{html.escape(str(row['requested_parent']))}</td>
-        <td data-label="وضعیت">{html.escape(str(row['status']))}</td><td data-label="تاریخ">{html.escape(str(row['created_at']))}</td><td data-label="عملیات">{actions}</td></tr>''')
+        <td data-label="وضعیت">{html.escape(str(row['status']))}</td><td data-label="Observaciones">{note_form}</td><td data-label="تاریخ">{html.escape(str(row['created_at']))}</td><td data-label="عملیات">{actions}</td></tr>''')
     purchase_parts = []
     for item in purchases:
         purchase_action = ""
@@ -3003,16 +3033,20 @@ def applications_page(session: dict[str, object]) -> str:
         if item["status"] == "pending" and can_manage_purchase:
             purchase_action = f'''<form method="post" action="/purchases/fulfill"><input type="hidden" name="csrf" value="{csrf}"><input type="hidden" name="id" value="{item['id']}"><button>Crear / renovar cuenta</button></form>'''
         telegram_link = f"https://t.me/{urllib.parse.quote(str(item['telegram_username']))}" if item["telegram_username"] else f"tg://user?id={urllib.parse.quote(str(item['telegram_id']))}"
+        purchase_note_form = f'''<form method="post" action="/applications/note"><input type="hidden" name="csrf" value="{csrf}">
+        <input type="hidden" name="entity" value="purchase"><input type="hidden" name="id" value="{item['id']}">
+        <textarea name="note" maxlength="500" rows="2" aria-label="Observaciones" placeholder="Observaciones libres">{html.escape(str(item['note'] or ''))}</textarea>
+        <button class="secondary">Guardar observaciones</button></form>'''
         purchase_parts.append(f'''<tr><td data-label="شماره">#{item['id']}</td><td data-label="مشتری"><a href="{html.escape(telegram_link, quote=True)}" rel="noopener">{html.escape(str(item['telegram_username'] or item['telegram_id']))}</a><br><code>ID: {html.escape(str(item['telegram_id']))}</code><br><code>{html.escape(str(item['phone'] or ''))}</code></td>
         <td data-label="نماینده">{html.escape(str(item['assigned_reseller']))}</td><td data-label="پلن"><strong>{html.escape(str(item['name']))}</strong><br><span class="muted">{human_duration(int(item['duration_minutes']))} · {human_bytes(int(item['traffic_bytes']))} · {int(item['max_connections'])} اتصال<br>{html.escape(str(item['price_label'] or 'توافقی'))}</span></td><td data-label="وضعیت">{html.escape(str(item['status']))}</td>
-        <td data-label="عملیات">{purchase_action}</td></tr>''')
+        <td data-label="Observaciones">{purchase_note_form}</td><td data-label="عملیات">{purchase_action}</td></tr>''')
     purchase_rows = "".join(purchase_parts)
     return page("درخواست‌های فروش", f'''<section class="card" dir="rtl"><span class="eyebrow">درخواست مشتریان</span><h2>درخواست خرید پلن</h2>
     <div class="notice">No hay una pasarela de pago integrada. El seguimiento de pago queda fuera del panel; usa el campo «Observaciones» de la cuenta o del revendedor según corresponda.</div>
-    <div class="table-wrap"><table class="responsive"><thead><tr><th>شماره</th><th>مشتری</th><th>نماینده</th><th>پلن</th><th>وضعیت</th><th>عملیات</th></tr></thead><tbody>{purchase_rows or '<tr><td>درخواست خریدی وجود ندارد.</td></tr>'}</tbody></table></div></section>
+    <div class="table-wrap"><table class="responsive"><thead><tr><th>شماره</th><th>مشتری</th><th>نماینده</th><th>پلن</th><th>وضعیت</th><th>Observaciones</th><th>عملیات</th></tr></thead><tbody>{purchase_rows or '<tr><td>درخواست خریدی وجود ندارد.</td></tr>'}</tbody></table></div></section>
     <section class="card" dir="rtl"><span class="eyebrow">ورودی شبکه فروش</span><h2>درخواست‌های پنل فروش</h2>
     <div class="notice">تأیید درخواست یک زیرنماینده دائمی می‌سازد. رمز اولیه فقط یک‌بار در گفت‌وگوی خصوصی همان کاربر با ربات ارسال می‌شود.</div>
-    <div class="table-wrap"><table class="responsive"><thead><tr><th>شماره</th><th>تلگرام</th><th>تلفن</th><th>نماینده بالاتر</th><th>وضعیت</th><th>تاریخ</th><th>عملیات</th></tr></thead>
+    <div class="table-wrap"><table class="responsive"><thead><tr><th>شماره</th><th>تلگرام</th><th>تلفن</th><th>نماینده بالاتر</th><th>وضعیت</th><th>Observaciones</th><th>تاریخ</th><th>عملیات</th></tr></thead>
     <tbody>{''.join(rendered) or '<tr><td>درخواستی وجود ندارد.</td></tr>'}</tbody></table></div></section>''', session)
 
 
@@ -3890,6 +3924,11 @@ class Handler(BaseHTTPRequestHandler):
                     ).fetchone()[0])
                 audit(actor, "plan.delete", str(plan_id), f"preserved_orders={orders}", self.source_ip)
                 self.redirect("/plans")
+            elif parsed.path == "/applications/note":
+                entity = form.get("entity", "")
+                record_id = int(form.get("id", "0"))
+                save_operational_note(session, entity, record_id, form.get("note", ""))
+                self.redirect("/applications?notice=" + urllib.parse.quote("Observaciones guardadas"))
             elif parsed.path == "/applications/approve":
                 application_id = int(form.get("id", "0"))
                 with db() as conn:

@@ -227,6 +227,49 @@ class TelegramFlowTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "2, 6, 12 o 24"):
             panel.trial_expiry(3, start)
 
+    def test_operational_observations_persist_for_applications_and_purchase_requests(self):
+        now = panel.iso_now()
+        salt, digest = panel.hash_password("temporary-passphrase")
+        with panel.db() as conn:
+            conn.execute(
+                """INSERT INTO admins(username,salt,password_hash,totp_secret,role,parent_username,
+                traffic_credit,expires_on,enabled,created_at,updated_at)
+                VALUES('seller_note_test',?,?,?,'reseller',?,10000000000,'2099-01-01',1,?,?)""",
+                (salt, digest, "", panel.ADMIN_USERNAME, now, now),
+            )
+            conn.execute(
+                """INSERT INTO reseller_applications(bot_owner,telegram_id,requested_parent,
+                status,created_at,updated_at) VALUES(?,?,?,'pending',?,?)""",
+                (panel.ADMIN_USERNAME, "123456789", "seller_note_test", now, now),
+            )
+            app_id = conn.execute("SELECT last_insert_rowid()").fetchone()[0]
+            conn.execute(
+                """INSERT INTO service_plans(owner_username,name,duration_minutes,traffic_bytes,
+                max_connections,created_at,updated_at) VALUES(?,?,60,1073741824,1,?,?)""",
+                (panel.ADMIN_USERNAME, "Plan de prueba", now, now),
+            )
+            plan_id = conn.execute("SELECT last_insert_rowid()").fetchone()[0]
+            conn.execute(
+                """INSERT INTO purchase_requests(bot_owner,telegram_id,assigned_reseller,plan_id,
+                status,created_at,updated_at) VALUES(?,?,?,?,'pending',?,?)""",
+                (panel.ADMIN_USERNAME, "123456789", "seller_note_test", plan_id, now, now),
+            )
+            purchase_id = conn.execute("SELECT last_insert_rowid()").fetchone()[0]
+        owner_session = {"u": panel.ADMIN_USERNAME, "role": "owner", "csrf": "test"}
+        seller_session = {"u": "seller_note_test", "role": "reseller", "csrf": "seller-csrf"}
+        outsider_session = {"u": "other_seller", "role": "reseller", "csrf": "other-csrf"}
+        panel.save_operational_note(owner_session, "application", app_id, "Llamar el lunes")
+        panel.save_operational_note(seller_session, "purchase", purchase_id, "Cliente pidió renovar")
+        with self.assertRaisesRegex(ValueError, "sin permiso"):
+            panel.save_operational_note(outsider_session, "purchase", purchase_id, "No autorizado")
+        self.assertIn('name="note"', panel.applications_page(owner_session))
+        self.assertIn("Observaciones libres", panel.applications_page(owner_session))
+        with panel.db() as conn:
+            app_note = conn.execute("SELECT note FROM reseller_applications WHERE id=?", (app_id,)).fetchone()[0]
+            purchase_note = conn.execute("SELECT note FROM purchase_requests WHERE id=?", (purchase_id,)).fetchone()[0]
+        self.assertEqual(app_note, "Llamar el lunes")
+        self.assertEqual(purchase_note, "Cliente pidió renovar")
+
     def test_reseller_credit_limits_and_account_expiry_are_enforced(self):
         now = panel.iso_now()
         with panel.db() as conn:
