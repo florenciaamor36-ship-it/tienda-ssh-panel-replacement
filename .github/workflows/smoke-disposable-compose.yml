@@ -43,7 +43,7 @@ jobs:
           cleanup() {
             cd "$smoke_dir" 2>/dev/null || true
             docker compose down --volumes --remove-orphans >/dev/null 2>&1 || true
-            rm -rf -- "$smoke_dir"
+            sudo rm -rf -- "$smoke_dir"
           }
           trap cleanup EXIT
           cp panel.py Dockerfile sshd_config docker-compose.yml scripts/smoke_compose.py "$smoke_dir/"
