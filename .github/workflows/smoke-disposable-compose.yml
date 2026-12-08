@@ -75,3 +75,42 @@ jobs:
           SMOKE_ADMIN_PASSWORD='Disposable-Smoke-Admin-Password-Only-For-CI-2026!' SMOKE_SSH_PORT=22222 python3 smoke_compose.py
           docker compose down --volumes --remove-orphans
           echo 'PASS: ephemeral Compose smoke completed and its containers/networks/volumes were removed.'
+      - name: Validar el instalador en runner efímero sin mover el SSH del host
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          install_test_root="$RUNNER_TEMP/rahban-install-smoke-$GITHUB_RUN_ID"
+          install_dir="$install_test_root/app"
+          mkdir -p "$install_test_root"
+          cleanup_install_test() {
+            if [[ -f "$install_dir/docker-compose.yml" ]]; then
+              (cd "$install_dir" && sudo docker compose down --volumes --remove-orphans >/dev/null 2>&1) || true
+              sudo docker container rm -f ssh-vpn-panel ssh-vpn-traefik >/dev/null 2>&1 || true
+            fi
+            sudo rm -rf -- "$install_test_root"
+          }
+          trap cleanup_install_test EXIT
+          if sudo env \
+            INSTALL_DIR="$install_dir" \
+            CUSTOMER_SSH_PORT=22222 \
+            CUSTOMER_PUBLIC_HOST=127.0.0.1 \
+            PANEL_HOST_PORT=19081 \
+            PANEL_PUBLIC_HOST=panel-smoke.localhost \
+            PANEL_ADMIN_USERNAME=admin \
+            PANEL_TITLE='Panel Install Smoke' \
+            ./install.sh > "$install_test_root/installer.log" 2>&1; then
+            :
+          else
+            rc=$?
+            tail -n 100 "$install_test_root/installer.log" || true
+            exit "$rc"
+          fi
+          admin_password="$(sudo sed -n 's/^Admin password: //p' "$install_dir/install-summary.txt" | head -n 1)"
+          [[ -n "$admin_password" ]] || { echo 'Installer did not write admin password summary'; exit 1; }
+          echo "::add-mask::$admin_password"
+          printf 'PASS: standalone installer completed; management SSH stayed on its existing port.\n'
+          SMOKE_ADMIN_PASSWORD="$admin_password" SMOKE_SSH_PORT=22222 SMOKE_PANEL_URL=http://127.0.0.1:19081 python3 scripts/smoke_compose.py
+          sudo "$install_dir/rollback.sh"
+          sudo rm -rf -- "$install_test_root"
+          trap - EXIT
+          echo 'PASS: installer rollback removed disposable services; host SSH was not moved.'

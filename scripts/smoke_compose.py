@@ -82,7 +82,7 @@ echo_server = (
     "s.bind(('127.0.0.1',18765)); s.listen(1); c,_=s.accept(); data=c.recv(128); "
     "c.sendall(data); c.close(); s.close()"
 )
-subprocess.run(["docker", "compose", "exec", "-d", "ssh-vpn", "python3", "-c", echo_server], check=True)
+subprocess.run(["docker", "exec", "-d", "ssh-vpn-panel", "python3", "-c", echo_server], check=True)
 env = dict(os.environ, SSHPASS=PASSWORD)
 proc = subprocess.Popen(command, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
 try:
