@@ -552,10 +552,19 @@ def initialize_database() -> None:
                 credential_token TEXT NOT NULL DEFAULT '',
                 owner_username TEXT NOT NULL DEFAULT '',
                 source TEXT NOT NULL DEFAULT 'panel',
+                category TEXT NOT NULL DEFAULT '',
                 telegram_id TEXT NOT NULL DEFAULT '',
                 expires_at TEXT NOT NULL DEFAULT '',
                 created_at TEXT NOT NULL,
                 updated_at TEXT NOT NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS categories (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                owner_username TEXT NOT NULL,
+                name TEXT NOT NULL,
+                created_at TEXT NOT NULL,
+                UNIQUE(owner_username, name)
             );
 
             CREATE TABLE IF NOT EXISTS audit_log (
@@ -686,6 +695,8 @@ def initialize_database() -> None:
             conn.execute("ALTER TABLE users ADD COLUMN owner_username TEXT NOT NULL DEFAULT ''")
         if "source" not in columns:
             conn.execute("ALTER TABLE users ADD COLUMN source TEXT NOT NULL DEFAULT 'panel'")
+        if "category" not in columns:
+            conn.execute("ALTER TABLE users ADD COLUMN category TEXT NOT NULL DEFAULT ''")
         if "telegram_id" not in columns:
             conn.execute("ALTER TABLE users ADD COLUMN telegram_id TEXT NOT NULL DEFAULT ''")
         if "expires_at" not in columns:
@@ -2516,6 +2527,7 @@ def page(title: str, body: str, session: dict[str, object] | None = None) -> str
           <a class="btn secondary" href="/users/new">ساخت کاربر</a>
           {reseller_link}
           <a class="btn secondary" href="/plans">پلن‌ها</a>
+          <a class="btn secondary" href="/categories">Categorías</a>
           <a class="btn secondary" href="/applications">درخواست‌ها</a>
           <a class="btn secondary" href="/clients">نرم‌افزارها</a>
           <a class="btn secondary" href="/audit">گزارش</a>
@@ -2623,14 +2635,15 @@ def insert_panel_user(
     owner_username: str,
     source: str,
     created_at: str,
+    category: str = "",
 ) -> None:
     with db() as conn:
         conn.execute(
             """INSERT INTO users(username,traffic_limit,expires_on,expires_at,
             max_connections,enabled,note,password_hash,credential_token,owner_username,
-            source,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+            source,category,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
             (username, traffic_limit, expires_on, expires_at, max_connections, enabled,
-             note, password_hash, credential_token, owner_username, source, created_at, created_at),
+             note, password_hash, credential_token, owner_username, source, category, created_at, created_at),
         )
 
 
@@ -2651,6 +2664,7 @@ def dashboard(
     search: str = "",
     status_filter: str = "all",
     kind_filter: str = "all",
+    category_filter: str = "",
 ) -> str:
     sample_accounting()
     processes = user_processes()
@@ -2679,6 +2693,7 @@ def dashboard(
     if kind_filter not in {"all", "tests", "accounts"}:
         kind_filter = "all"
     allowed_statuses = {"all", "online", "active", "expired", "disabled", "quota"}
+    category_filter = category_filter.strip()[:60]
     if status_filter not in allowed_statuses:
         status_filter = "all"
     filtered_rows = []
@@ -2707,7 +2722,8 @@ def dashboard(
             matched_status = bool(row["traffic_limit"]) and int(row["used_bytes"]) >= int(row["traffic_limit"])
         else:
             matched_status = True
-        if matched_text and matched_status and matched_kind:
+        matched_category = not category_filter or str(row["category"] or "") == category_filter
+        if matched_text and matched_status and matched_kind and matched_category:
             filtered_rows.append(row)
     rows = filtered_rows
     total = len(rows)
@@ -2734,6 +2750,18 @@ def dashboard(
         for key, label in (("all", "Cuentas y pruebas"), ("accounts", "Solo cuentas"), ("tests", "Solo pruebas"))
     )
     search_value = html.escape(search, quote=True)
+    category_owner = group if is_owner(session) and group else actor
+    with db() as conn:
+        category_rows = conn.execute(
+            "SELECT name FROM categories WHERE owner_username=? ORDER BY name COLLATE NOCASE",
+            (category_owner,),
+        ).fetchall()
+    category_options = '<option value="">Todas</option>' + ''.join(
+        f'<option value="{html.escape(str(item["name"]), quote=True)}" '
+        f'{"selected" if category_filter == str(item["name"]) else ""}>{html.escape(str(item["name"]))}</option>'
+        for item in category_rows
+    )
+    category_filter_field = f'<div><label>Categoría</label><select name="category">{category_options}</select></div>' if category_rows else ''
     user_rows = []
     for row in rows:
         username = html.escape(str(row["username"]))
@@ -2760,7 +2788,7 @@ def dashboard(
         user_rows.append(
             f"""<tr><td><strong>{username}</strong>{' <span class="badge">Prueba</span>' if str(row['source']) == 'panel_test' else ''}<br><span class="muted">
             {html.escape(row["note"] or "")}</span></td>
-            <td data-label="Group">{html.escape(str(row["owner_username"] or ADMIN_USERNAME))}</td>
+            <td data-label="Group">{html.escape(str(row["owner_username"] or ADMIN_USERNAME))}<br><span class="muted">{html.escape(str(row["category"] or "Sin categoría"))}</span></td>
             <td data-label="Status"><span class="badge {css}">{html.escape(reason)}</span></td>
             <td data-label="Usage">{usage}</td><td data-label="Expires">{expires}</td>
             <td data-label="Connections">{sessions}/{int(row["max_connections"])}</td><td data-label="Last IP">{last_ip}</td>
@@ -2803,13 +2831,14 @@ def dashboard(
         <div class="group-grid">{"".join(reseller_cards) or '<div class="group-card muted">هنوز نماینده‌ای ساخته نشده است.</div>'}</div></section>'''
         credit_metric = f'<div class="card metric"><span class="muted">تعداد نمایندگان</span><strong>{len(resellers)}</strong></div>'
         group_filter = f'<div><label>گروه</label><select name="group">{group_options}</select></div>'
+        group_filter = f'<div><label>گروه</label><select name="group">{group_options}</select></div>'
     else:
         credit, allocated, remaining = reseller_allocation(actor)
         credit_metric = f'<div class="card metric"><span class="muted">اعتبار باقی‌مانده</span><strong>{human_bytes(remaining)}</strong><small class="muted"> از {human_bytes(credit)}</small></div>'
         group_panel = ""
         group_filter = ""
     filter_panel = f'''<form class="toolbar card" method="get" action="/">
-      {group_filter}<div><label>Buscar usuario u observación</label><input name="q" maxlength="80" value="{search_value}" placeholder="Usuario, nota o grupo"></div>
+      {group_filter}{category_filter_field}<div><label>Buscar usuario u observación</label><input name="q" maxlength="80" value="{search_value}" placeholder="Usuario, nota o grupo"></div>
       <div><label>Estado</label><select name="status">{status_options}</select></div>
       <div><label>Tipo</label><select name="kind">{kind_options}</select></div>
       <div><button>Filtrar cuentas</button></div></form>'''
@@ -2848,6 +2877,7 @@ def user_form(
     maximum = int(row["max_connections"]) if row else MAX_CONNECTIONS_PER_USER
     enabled = bool(row["enabled"]) if row else True
     note = html.escape(row["note"] or "") if row else ""
+    current_category = str(row["category"] or "") if row else ""
     current_owner = str(row["owner_username"] or ADMIN_USERNAME) if row else str(session["u"])
     if not row and is_owner(session) and default_owner:
         candidate_owner = admin_record(default_owner)
@@ -2867,6 +2897,17 @@ def user_form(
         owner_field = f'<div><label>Vendedor responsable</label><select name="owner_username">{owner_options}</select></div>'
     else:
         owner_field = f'<input type="hidden" name="owner_username" value="{html.escape(str(session["u"]), quote=True)}">'
+    with db() as conn:
+        categories = conn.execute(
+            "SELECT name FROM categories WHERE owner_username=? ORDER BY name COLLATE NOCASE",
+            (current_owner,),
+        ).fetchall()
+    category_options = '<option value="">Sin categoría</option>' + ''.join(
+        f'<option value="{html.escape(str(item["name"]), quote=True)}" '
+        f'{"selected" if current_category == str(item["name"]) else ""}>{html.escape(str(item["name"]))}</option>'
+        for item in categories
+    )
+    category_field = f'<div><label>Categoría</label><select name="category">{category_options}</select><span class="muted">Las categorías pertenecen a cada panel vendedor.</span></div>'
     csrf = html.escape(str(session["csrf"]))
     action = "/users/update" if editing else "/users/create"
     if not editing and is_test:
@@ -2911,6 +2952,7 @@ def user_form(
         <div><label>{password_label}</label><input dir="ltr" type="password" name="password">
           <span class="muted">{password_help}</span></div>
         {owner_field}
+        {category_field}
         {trial_options}
         <div><label>{limit_label}</label><input dir="ltr" type="number" name="limit_gb" min="0" max="100000" step="0.001" value="{limit}">
           <span class="muted">Cero significa sin límite.</span></div>
@@ -3131,6 +3173,50 @@ def plans_page(session: dict[str, object]) -> str:
     <label>توضیحات آزاد پلن</label><textarea name="description" maxlength="1000" rows="3" placeholder="هر توضیحی که می‌خواهید مشتری در ربات ببیند؛ شرایط پرداخت، زمان تحویل یا ویژگی‌های پلن"></textarea>
     <p><button>ساخت پلن</button></p></form></section>
     <section class="card"><h2>پلن‌های من</h2><div class="table-wrap"><table class="responsive"><thead><tr><th>پلن</th><th>مدت</th><th>حجم</th><th>اتصال</th><th>وضعیت</th><th>عملیات</th></tr></thead><tbody>{rendered or '<tr><td>هنوز پلنی ساخته نشده است.</td></tr>'}</tbody></table></div></section></section>''', session)
+
+
+def categories_page(session: dict[str, object], target_owner: str = "") -> str:
+    actor = str(session["u"])
+    if is_owner(session):
+        target_owner = target_owner or actor
+        target = admin_record(target_owner)
+        if not target or target["role"] not in ("owner", "reseller"):
+            target_owner = actor
+    else:
+        target_owner = actor
+    csrf = html.escape(str(session["csrf"]))
+    owner_label = html.escape(target_owner)
+    with db() as conn:
+        rows = conn.execute(
+            "SELECT c.name,COUNT(u.username) AS account_count FROM categories c "
+            "LEFT JOIN users u ON u.owner_username=c.owner_username AND u.category=c.name "
+            "WHERE c.owner_username=? GROUP BY c.id ORDER BY c.name COLLATE NOCASE",
+            (target_owner,),
+        ).fetchall()
+    rendered = "".join(
+        f'''<tr><td><strong>{html.escape(str(row["name"]))}</strong></td>
+        <td>{int(row["account_count"])}</td><td><form method="post" action="/categories/delete">
+        <input type="hidden" name="csrf" value="{csrf}"><input type="hidden" name="owner_username" value="{owner_label}">
+        <input type="hidden" name="name" value="{html.escape(str(row["name"]), quote=True)}">
+        <button class="danger" {'disabled' if int(row["account_count"]) else ''} data-confirm="¿Eliminar esta categoría?">Eliminar</button>
+        </form></td></tr>'''
+        for row in rows
+    )
+    target_field = f'<input type="hidden" name="owner_username" value="{owner_label}">' if is_owner(session) else ""
+    switcher = ""
+    if is_owner(session):
+        with db() as conn:
+            owners = conn.execute("SELECT username FROM admins WHERE enabled=1 AND role='reseller' ORDER BY username").fetchall()
+        options = ''.join(f'<option value="{html.escape(str(row["username"]), quote=True)}" {"selected" if target_owner == str(row["username"]) else ""}>{html.escape(str(row["username"]))}</option>' for row in owners)
+        switcher = f'''<form class="toolbar" method="get" action="/categories"><label>Panel vendedor</label><select name="owner"><option value="{html.escape(actor, quote=True)}" {"selected" if target_owner == actor else ""}>Mi panel</option>{options}</select><button>Ver categorías</button></form>'''
+    body = f'''{switcher}<section class="card"><h2>Categorías de cuentas — {owner_label}</h2>
+      <p class="muted">Cada categoría pertenece a un panel. No modifica usuarios del sistema ni configura protocolos.</p>
+      <form method="post" action="/categories/create"><input type="hidden" name="csrf" value="{csrf}">{target_field}
+      <label>Nueva categoría</label><input name="name" required minlength="1" maxlength="40" pattern="[A-Za-zÁÉÍÓÚáéíóúÑñ0-9 _-]+" placeholder="Clientes VIP">
+      <p><button>Crear categoría</button></p></form></section>
+      <section class="card"><div class="table-wrap"><table class="responsive"><thead><tr><th>Categoría</th><th>Cuentas asociadas</th><th>Acción</th></tr></thead>
+      <tbody>{rendered or '<tr><td colspan="3">Todavía no hay categorías.</td></tr>'}</tbody></table></div></section>'''
+    return page("Categorías", body, session)
 
 
 def clients_page(session: dict[str, object]) -> str:
@@ -3361,11 +3447,12 @@ class Handler(BaseHTTPRequestHandler):
             query = urllib.parse.parse_qs(parsed.query)
             notice = query.get("notice", [""])[-1]
             group = query.get("group", [""])[-1]
+            category_filter = query.get("category", [""])[-1]
             search = query.get("q", [""])[-1]
             status_filter = query.get("status", ["all"])[-1]
             kind_filter = query.get("kind", ["all"])[-1]
             self.send_html(
-                dashboard(session, notice[:300], group[:32], search[:80], status_filter[:16], kind_filter[:16])
+                dashboard(session, notice[:300], group[:32], search[:80], status_filter[:16], kind_filter[:16], category_filter[:60])
             )
         elif parsed.path == "/users/new":
             query = urllib.parse.parse_qs(parsed.query)
@@ -3402,6 +3489,9 @@ class Handler(BaseHTTPRequestHandler):
             self.send_html(applications_page(session))
         elif parsed.path == "/plans":
             self.send_html(plans_page(session))
+        elif parsed.path == "/categories":
+            target_owner = urllib.parse.parse_qs(parsed.query).get("owner", [""])[-1]
+            self.send_html(categories_page(session, target_owner))
         elif parsed.path == "/clients":
             self.send_html(clients_page(session))
         elif parsed.path == "/audit":
@@ -3498,6 +3588,10 @@ class Handler(BaseHTTPRequestHandler):
                     )
                 enabled = 1 if form.get("enabled", "1") == "1" else 0
                 note = form.get("note", "").strip()[:500]
+                category = form.get("category", "").strip()[:40]
+                with db() as conn:
+                    if category and not conn.execute("SELECT 1 FROM categories WHERE owner_username=? AND name=?", (owner_username, category)).fetchone():
+                        raise ValueError("La categoría no pertenece a este panel")
                 validate_reseller_allocation(owner_username, limit, expires)
                 with STATE_LOCK:
                     customer_hash = create_unix_user(username, password)
@@ -3516,6 +3610,7 @@ class Handler(BaseHTTPRequestHandler):
                             owner_username=owner_username,
                             source="panel_test" if is_test else "panel",
                             created_at=now,
+                            category=category,
                         )
                         reconcile_accounts()
                     except Exception:
@@ -3546,6 +3641,10 @@ class Handler(BaseHTTPRequestHandler):
                     )
                 enabled = 1 if form.get("enabled", "1") == "1" else 0
                 note = form.get("note", "").strip()[:500]
+                category = form.get("category", "").strip()[:40]
+                with db() as conn:
+                    if category and not conn.execute("SELECT 1 FROM categories WHERE owner_username=? AND name=?", (owner_username, category)).fetchone():
+                        raise ValueError("La categoría no pertenece a este panel")
                 exclude = username if owner_username == str(row["owner_username"]) else ""
                 validate_reseller_allocation(owner_username, limit, expires, exclude)
                 password = form.get("password", "")
@@ -3560,7 +3659,7 @@ class Handler(BaseHTTPRequestHandler):
                             conn.execute(
                                 """
                                 UPDATE users SET traffic_limit=?, expires_on=?, expires_at=?,
-                                  max_connections=?, enabled=?, note=?, password_hash=?,
+                                  max_connections=?, enabled=?, note=?, category=?, password_hash=?,
                                   credential_token=?, owner_username=?, updated_at=? WHERE username=?
                                 """,
                                 (
@@ -3570,6 +3669,7 @@ class Handler(BaseHTTPRequestHandler):
                                     maximum,
                                     enabled,
                                     note,
+                                    category,
                                     updated_hash,
                                     credential_token,
                                     owner_username,
@@ -3581,7 +3681,7 @@ class Handler(BaseHTTPRequestHandler):
                             conn.execute(
                                 """
                                 UPDATE users SET traffic_limit=?, expires_on=?, expires_at=?,
-                                  max_connections=?, enabled=?, note=?, owner_username=?, updated_at=?
+                                  max_connections=?, enabled=?, note=?, category=?, owner_username=?, updated_at=?
                                 WHERE username=?
                                 """,
                                 (
@@ -3591,6 +3691,7 @@ class Handler(BaseHTTPRequestHandler):
                                     maximum,
                                     enabled,
                                     note,
+                                    category,
                                     owner_username,
                                     iso_now(),
                                     username,
@@ -3921,6 +4022,37 @@ class Handler(BaseHTTPRequestHandler):
                         raise ValueError("Reseller not found")
                 audit(actor,"reseller.delete",username,source_ip=self.source_ip)
                 self.redirect("/resellers")
+            elif parsed.path == "/categories/create":
+                owner_username = form.get("owner_username", actor).strip() if is_owner(session) else actor
+                if not is_owner(session) and owner_username != actor:
+                    raise ValueError("No autorizado")
+                owner_row = admin_record(owner_username)
+                if not owner_row or owner_row["role"] not in ("owner", "reseller"):
+                    raise ValueError("Panel de categorías no encontrado")
+                name = form.get("name", "").strip()
+                if not name or len(name) > 40 or not re.fullmatch(r"[A-Za-zÁÉÍÓÚáéíóúÑñ0-9 _-]+", name):
+                    raise ValueError("Nombre de categoría inválido")
+                try:
+                    with db() as conn:
+                        conn.execute("INSERT INTO categories(owner_username,name,created_at) VALUES(?,?,?)", (owner_username, name, iso_now()))
+                except sqlite3.IntegrityError as exc:
+                    raise ValueError("Ya existe una categoría con ese nombre en este panel") from exc
+                audit(actor, "category.create", f"{owner_username}:{name}", source_ip=self.source_ip)
+                self.redirect("/categories?owner=" + urllib.parse.quote(owner_username))
+            elif parsed.path == "/categories/delete":
+                owner_username = form.get("owner_username", actor).strip() if is_owner(session) else actor
+                if not is_owner(session) and owner_username != actor:
+                    raise ValueError("No autorizado")
+                name = form.get("name", "").strip()
+                with db() as conn:
+                    count = conn.execute("SELECT COUNT(*) FROM users WHERE owner_username=? AND category=?", (owner_username, name)).fetchone()[0]
+                    if count:
+                        raise ValueError("No se puede eliminar: todavía hay cuentas con esta categoría")
+                    cursor = conn.execute("DELETE FROM categories WHERE owner_username=? AND name=?", (owner_username, name))
+                    if cursor.rowcount != 1:
+                        raise ValueError("Categoría no encontrada")
+                audit(actor, "category.delete", f"{owner_username}:{name}", source_ip=self.source_ip)
+                self.redirect("/categories?owner=" + urllib.parse.quote(owner_username))
             elif parsed.path == "/plans/create":
                 name = form.get("name", "").strip()[:80]
                 if not name:

@@ -35,7 +35,8 @@ No se considera completo por tener una pantalla de demostración o porque compil
 - [ ] Cuentas SSH: alta/edición, activación/desactivación, baja, renovación, expiración, reinicio de uso, regeneración de credenciales, desconexión y consulta de estado.
 - [~] Formulario administrativo para pruebas SSH añadido a la copia funcional: duración 2/6/12/24 horas, conexiones, vencimiento automático con hora y Observaciones persistidas. La edición mantiene la hora exacta del vencimiento. Una prueba del manejador administrativo verifica envío, persistencia y respuesta con la provisión del usuario Unix simulada; el alta completa en servidor SSH aislado, expiración automática en servicio y permisos requieren pruebas adicionales.
 - [~] Búsqueda por usuario/observaciones/grupo y filtros conectado, activo, vencido, desactivado, cuota agotada; añadido filtro persistente entre pruebas SSH y cuentas normales. Faltan UUID, tipos de protocolo/categoría del original y filtros completos de creador/vencimiento/conexiones.
-- [ ] Servidores y nodos: configuración, categorías, estado, sincronización/reintentos y manejo visible de fallas.
+- [~] Categorías locales por panel vendedor: alta, asignación al crear/editar cuenta, visualización y filtro; aislamiento entre vendedores y bloqueo al borrar si hay cuentas asociadas, cubiertos por prueba. No configuran servidores ni protocolos; falta paridad con categorías del panel original.
+- [ ] Servidores y nodos: configuración, estado, sincronización/reintentos y manejo visible de fallas.
 - [ ] Especificar cuáles protocolos adicionales serán obligatorios: V2Ray/Xray o cuenta combinada. Rahban verificado hasta ahora parte del túnel SSH; no prometer paridad de protocolos aún.
 - [ ] Límites por dispositivo y compatibilidad CheckUser con DTunnel y Conecta4G/5G; fuentes externas en cascada si se confirma la necesidad.
 

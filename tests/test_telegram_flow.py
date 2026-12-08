@@ -129,6 +129,58 @@ class TelegramFlowTests(unittest.TestCase):
         self.assertNotIn("otherclient", dashboard)
         self.assertNotIn("Privado de otro vendedor", dashboard)
 
+    def test_categories_are_owned_scoped_and_cannot_be_deleted_while_in_use(self):
+        now = panel.iso_now()
+        with panel.db() as conn:
+            conn.executemany(
+                "INSERT INTO admins(username,salt,password_hash,role,parent_username,traffic_credit,expires_on,enabled,created_at,updated_at) VALUES(?,x'01',x'01','reseller','admin',1073741824,'2099-01-01',1,?,?)",
+                [("category_seller_a", now, now), ("category_seller_b", now, now)],
+            )
+        owner_session = {"u": panel.ADMIN_USERNAME, "csrf": "owner-csrf", "role": "owner"}
+        seller_session = {"u": "category_seller_a", "csrf": "seller-csrf", "role": "reseller"}
+
+        class FakeRequest:
+            source_ip = "127.0.0.1"
+            def __init__(self, path, session, submitted):
+                self.path, self.test_session, self.submitted = path, session, submitted
+            def read_form(self): return self.submitted
+            def require_session(self): return self.test_session
+            def require_csrf(self, _session, submitted): return submitted.get("csrf") == self.test_session["csrf"]
+            def send_html(self, content, status=200): self.response = (status, content)
+            def redirect(self, location, cookie=None): self.response = (302, location)
+
+        create = FakeRequest("/categories/create", owner_session, {"csrf":"owner-csrf", "owner_username":"category_seller_a", "name":"Premium"})
+        panel.Handler.do_POST(create)
+        self.assertEqual(create.response[0], 302)
+        self.assertIn("owner=category_seller_a", create.response[1])
+        self.assertIn("Premium", panel.categories_page(seller_session))
+        self.assertNotIn("Premium", panel.categories_page({"u":"category_seller_b", "csrf":"b", "role":"reseller"}))
+
+        now = panel.iso_now()
+        panel.insert_panel_user(
+            username="categorized_client", traffic_limit=1024, expires_on="2099-01-01", expires_at="",
+            max_connections=1, enabled=1, note="", password_hash="mock", credential_token="mock",
+            owner_username="category_seller_a", source="panel", created_at=now, category="Premium",
+        )
+        seller_form = panel.user_form(seller_session, panel.visible_user(seller_session, "categorized_client"))
+        self.assertIn('name="category"', seller_form)
+        self.assertIn('value="Premium" selected', seller_form)
+        with patch.object(panel, "sample_accounting"), patch.object(panel, "user_processes", return_value={}):
+            dashboard = panel.dashboard(seller_session, category_filter="Premium")
+        self.assertIn("categorized_client", dashboard)
+        self.assertIn("Premium", dashboard)
+        used_delete = FakeRequest("/categories/delete", owner_session, {"csrf":"owner-csrf", "owner_username":"category_seller_a", "name":"Premium"})
+        panel.Handler.do_POST(used_delete)
+        self.assertEqual(used_delete.response[0], 400)
+        with panel.db() as conn:
+            self.assertIsNotNone(conn.execute("SELECT 1 FROM categories WHERE owner_username='category_seller_a' AND name='Premium'").fetchone())
+        invalid_create = FakeRequest("/categories/create", seller_session, {"csrf":"seller-csrf", "owner_username":"category_seller_b", "name":"Intrusión"})
+        panel.Handler.do_POST(invalid_create)
+        self.assertEqual(invalid_create.response[0], 302)
+        with panel.db() as conn:
+            self.assertIsNone(conn.execute("SELECT 1 FROM categories WHERE owner_username='category_seller_b' AND name='Intrusión'").fetchone())
+            self.assertIsNotNone(conn.execute("SELECT 1 FROM categories WHERE owner_username='category_seller_a' AND name='Intrusión'").fetchone())
+
     def test_account_observations_save_and_render_escaped_in_edit_form(self):
         now = panel.iso_now()
         panel.insert_panel_user(
