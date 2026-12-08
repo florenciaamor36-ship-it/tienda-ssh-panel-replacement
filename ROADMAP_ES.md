@@ -25,7 +25,8 @@ No se considera completo por tener una pantalla de demostración o porque compil
 - [ ] Completar traducción de pantallas, avisos dinámicos, correos y mensajes del bot de Telegram a español claro/rioplatense.
 - [~] Reconstruir la referencia visual pública desde la hoja de estilos, marca y módulos compilados que entregó la usuaria; incluye navegación, dashboard, cuentas y pantallas de referencia con diseño adaptable. Es una preview estática, no sustituye la interfaz funcional del panel ni consulta servicios reales.
 - [ ] Completar la interfaz funcional para escritorio y móvil, conservar accesibilidad y formatos locales de fecha/hora/moneda.
-- [ ] Administración: roles y permisos explícitos, altas/bajas/edición de operadores, sesiones y cambios de contraseña.
+- [~] Modelo de acceso acordado: una sola cuenta administradora; vendedores con usuario/contraseña y panel aislado. Solo el administrador puede crear o dar de baja vendedores y acceder a su panel/datos; el servidor valida permisos aunque se invoquen rutas directamente. En desarrollo se aplicó migración para dejar todos los vendedores bajo el único administrador; validación integral de sesiones, panel móvil y aceptación aún pendiente.
+- [ ] Completar administración de sesiones, cambios de contraseña, recuperación y auditoría de accesos.
 - [ ] Ajustes de marca, nombre, logo, colores, tema y experiencia PWA.
 - [ ] Plantillas editables por canal con vista previa y variables validadas.
 
@@ -40,8 +41,8 @@ No se considera completo por tener una pantalla de demostración o porque compil
 
 ## Etapa 3 — clientes y revendedores
 
-- [~] Gestión básica de revendedores/subrevendedores y aislamiento por dueño; probados visibilidad y límites, pero faltan pruebas integrales de permisos, estados y flujos.
-- [~] Crédito y asignación con controles de saldo/vencimiento ya presentes; faltan suscripciones, liquidación de recursos, planes y descuentos por tramo.
+- [~] Paneles de vendedores independientes por credencial y datos de clientes filtrados por propietario. Se cerró creación/eliminación de vendedores al administrador, se fuerza jerarquía plana de vendedores bajo el único administrador, y el administrador puede abrir el panel/listado de cada vendedor y operar sus cuentas. El aislamiento de cuentas está probado en local; falta ampliar pruebas a todas las entidades e interfaz desplegada.
+- [~] Crédito y asignación con controles de saldo/vencimiento presentes; faltan suscripciones, liquidación de recursos, planes y descuentos por tramo.
 - [ ] Vista por revendedor de sus clientes/cuentas, actividad, consumos y renovaciones.
 - [ ] Avisos/notificaciones para cambios importantes, pedidos y vencimientos.
 
@@ -88,6 +89,6 @@ No se considera completo por tener una pantalla de demostración o porque compil
 - Se quitaron los planes de muestra en toman del alta nueva para no mostrar precios/moneda ajenos como si fueran configurados para Argentina; las configuraciones explícitas se conservan.
 - Se corrigió el cierre de conexiones SQLite en sus bloques de contexto, evitando acumular handles abiertos.
 - Hay funcionalidades SSH, revendedores, planes, bot de Telegram, auditoría y backup en la base.
-- Diecisiete pruebas pasan con `ResourceWarning` tratado como error: incluyen renderizado y filtros, aislamiento de revendedores, notas editables y permisos de Observaciones para solicitudes, límites, base de datos, y el flujo de pruebas SSH (duraciones válidas, marcador, conexiones, vencimiento exacto, persistencia, conservación al editar y ejecución aislada del manejador). La creación del usuario Unix se simula: no se ejecutó `useradd`, no hubo servidor SSH real, integración, despliegue ni prueba en VPS.
+- Diecinueve pruebas pasan con `ResourceWarning` tratado como error: incluyen renderizado y filtros, aislamiento entre vendedores, administrador único, migración de jerarquía, denegación de altas por vendedor y creación/gestión de panel por administrador, notas editables y permisos, límites, base de datos y flujo de pruebas SSH. La creación del usuario Unix se simula: no se ejecutó `useradd`, no hubo servidor SSH real, integración, despliegue ni prueba en VPS.
 - No hay pasarela de pagos integrada y no se debe incluir un estado, botón ni bloqueo por pagado/no pagado. El control queda en manos de la usuaria, fuera del panel, con anotaciones libres en Observaciones. Los pedidos pendientes permiten el flujo normal de creación/renovación; pruebas verifican que no hay confirmación de pago requerida.
 - No se implementaron todavía los módulos que faltan, no se desplegó y no hay cuentas reales migradas.

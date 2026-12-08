@@ -14,11 +14,12 @@ Proyecto independiente para evaluar y desarrollar un posible reemplazo funcional
 
 ## Avance de la copia funcional
 
+- Acceso acordado: existe una sola cuenta administradora; los vendedores ingresan con su propio usuario/contraseña y ven solamente sus cuentas. Solo el administrador crea, elimina y administra vendedores; puede abrir cada panel de vendedor y operar sus cuentas. Una migración fuerza vendedores a depender directamente del administrador y desactiva el permiso heredado de crear otros vendedores.
 - La gestión SSH del upstream se conserva en esta copia aislada; no se ha conectado a una VPS ni se ejecutó su instalador.
 - Añadido un flujo administrativo para crear pruebas SSH de 2, 6, 12 o 24 horas, con conexiones máximas y Observaciones almacenadas en SQLite. El vencimiento por hora se conserva al editar.
 - Añadidos filtro de tipo «cuentas / pruebas» y marca visible para cuentas de prueba.
 - Observaciones libres y persistentes disponibles también en solicitudes de compra y de alta de revendedor, con autorización según propietario/asignación; no se interpretan como estado de pago.
-- Diecisiete pruebas automatizadas pasan con `ResourceWarning` tratado como error. Incluyen permisos y persistencia de las observaciones y la ejecución aislada del manejador de creación de prueba; la creación del usuario Unix está simulada. No prueba provisión en un sshd real, interfaz móvil en dispositivo ni integración VPS.
+- Diecinueve pruebas automatizadas pasan con `ResourceWarning` tratado como error. Incluyen administrador único, migración de vendedores a paneles directos, aislamiento, bloqueo de creación para vendedores y operación de paneles por el administrador, además de persistencia y permisos de observaciones. La creación del usuario Unix está simulada; no prueba provisión en un sshd real, interfaz móvil en dispositivo ni integración VPS.
 - La URL de GitHub Pages es una **referencia visual estática**, no despliega esta aplicación. No usarla como panel operativo ni como demo funcional.
 - La API que se comunicará con las VPS queda expresamente pospuesta hasta que el panel esté completado y aceptado al 100%.
 

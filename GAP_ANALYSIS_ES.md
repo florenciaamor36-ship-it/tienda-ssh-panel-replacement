@@ -30,6 +30,13 @@ Base de evaluación: Rahban SSH, copia local del repositorio público `rahbanssh
 - Antes de llamar al producto reemplazo: implementar brechas prioritarias, pruebas automatizadas y manuales, restauración de backup verificada y prueba completa de conexión/renovación en entorno aislado.
 - Mantener notices/licencia MIT de la base y revisar licencias de cada dependencia e integración.
 
+## Regla de acceso multi-vendedor confirmada por la usuaria
+
+- Debe existir una sola cuenta administradora.
+- Cada vendedor entra a su propio panel con usuario y contraseña; los datos/usuarios de sus clientes no se mezclan ni se muestran a otros vendedores.
+- Solo la administradora crea y da de baja paneles de vendedores. Los vendedores nunca pueden crear subrevendedores, ni siquiera enviando solicitudes HTTP directas o manipulando formularios.
+- La administradora puede abrir la vista de cada vendedor y gestionar sus cuentas. La base se migra a vendedores como hijos directos de la administradora, no a una jerarquía creada por vendedores.
+
 ## Orden propuesto de trabajo
 1. Inventario técnico completo del proyecto base, dependencias y modelo de datos (sin ejecutar instalador).
 2. Especificación de equivalencia funcional y decisiones sobre protocolos, ventas, monedas e integraciones.

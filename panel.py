@@ -768,16 +768,29 @@ def initialize_database() -> None:
             "UPDATE admins SET role='owner', enabled=1, parent_username='', can_create_resellers=1 WHERE username=?",
             (ADMIN_USERNAME,),
         )
+        # One permanent owner account; all reseller panels are direct children
+        # managed only by that owner. Never grant reseller accounts reseller creation.
+        conn.execute(
+            "UPDATE admins SET role='reseller',parent_username=?,can_create_resellers=0 "
+            "WHERE username<>? AND role='owner'",
+            (ADMIN_USERNAME, ADMIN_USERNAME),
+        )
+        conn.execute(
+            "UPDATE admins SET parent_username=?,can_create_resellers=0 "
+            "WHERE username<>? AND role='reseller'",
+            (ADMIN_USERNAME, ADMIN_USERNAME),
+        )
+        conn.execute(
+            "CREATE UNIQUE INDEX IF NOT EXISTS one_panel_owner_idx ON admins(role) WHERE role='owner'"
+        )
         conn.execute(
             "UPDATE users SET owner_username=? WHERE owner_username=''",
             (ADMIN_USERNAME,),
         )
-        hierarchy_migration = conn.execute(
-            "SELECT 1 FROM panel_settings WHERE key='hierarchy_v1_migrated'"
-        ).fetchone()
-        if not hierarchy_migration:
-            conn.execute("UPDATE admins SET can_create_resellers=1 WHERE role='reseller'")
-            conn.execute("INSERT INTO panel_settings(key,value) VALUES('hierarchy_v1_migrated','1')")
+        conn.execute(
+            "INSERT INTO panel_settings(key,value) VALUES('single_owner_resellers_v2','1') "
+            "ON CONFLICT(key) DO UPDATE SET value='1'"
+        )
         row = conn.execute(
             "SELECT totp_secret FROM admins WHERE username=?", (ADMIN_USERNAME,)
         ).fetchone()
@@ -967,10 +980,9 @@ def is_owner(session: dict[str, object]) -> bool:
 
 
 def can_create_resellers(session: dict[str, object]) -> bool:
-    if is_owner(session):
-        return True
-    row = admin_record(str(session.get("u", "")))
-    return bool(row and row["can_create_resellers"])
+    # Reseller creation/deletion is an administrator-only capability, never a
+    # configurable permission on seller accounts.
+    return is_owner(session)
 
 
 def admin_descendants(username: str, include_self: bool = False) -> list[str]:
@@ -2922,7 +2934,6 @@ def reseller_form(
     public_name = html.escape(str(row["public_name"] or "")) if row else ""
     enabled = bool(row["enabled"]) if row else True
     public_sales = bool(row["public_sales_enabled"]) if row else False
-    child_permission = bool(row["can_create_resellers"]) if row else True
     parent = str(row["parent_username"] or ADMIN_USERNAME) if row else str(session["u"])
     csrf = html.escape(str(session["csrf"]))
     username_field = (
@@ -2930,16 +2941,10 @@ def reseller_form(
         if editing else
         '<input name="username" required minlength="3" maxlength="32" pattern="[a-z][a-z0-9_-]{2,31}">'
     )
-    if is_owner(session) and not editing:
-        with db() as conn:
-            parents = conn.execute("SELECT username,role FROM admins WHERE enabled=1 ORDER BY role,username").fetchall()
-        parent_options = "".join(
-            f'<option value="{html.escape(str(item["username"]), quote=True)}" {"selected" if parent == str(item["username"]) else ""}>{html.escape(str(item["username"]))}</option>'
-            for item in parents
-        )
-        parent_field = f'<div><label>شاخه بالاتر</label><select name="parent_username">{parent_options}</select></div>'
-    else:
-        parent_field = f'<input type="hidden" name="parent_username" value="{html.escape(parent, quote=True)}"><div><label>شاخه بالاتر</label><code>{html.escape(parent)}</code></div>'
+    parent_field = (
+        f'<input type="hidden" name="parent_username" value="{html.escape(ADMIN_USERNAME, quote=True)}">'
+        f'<div><label>Cuenta administradora</label><code>{html.escape(ADMIN_USERNAME)}</code></div>'
+    )
     heading = "ویرایش نماینده" if editing else "ساخت زیرنماینده"
     action = "/resellers/update" if editing else "/resellers/create"
     return page(heading, f'''<section class="card" dir="rtl"><span class="eyebrow">شبکه فروش چندسطحی</span>
@@ -2954,7 +2959,7 @@ def reseller_form(
     <div><label>وضعیت پنل</label><select name="enabled"><option value="1" {'selected' if enabled else ''}>فعال</option>
     <option value="0" {'selected' if not enabled else ''}>غیرفعال</option></select></div>
     <div><label>نمایش در فهرست فروشندگان ربات</label><select name="public_sales_enabled"><option value="1" {'selected' if public_sales else ''}>فعال</option><option value="0" {'selected' if not public_sales else ''}>غیرفعال</option></select></div>
-    <div><label>اجازه ساخت زیرنماینده</label><select name="can_create_resellers"><option value="1" {'selected' if child_permission else ''}>دارد</option><option value="0" {'selected' if not child_permission else ''}>ندارد</option></select></div></div>
+    </div><div class="notice">Este vendedor tendrá su acceso propio y no podrá crear otros vendedores. Solo la cuenta administradora puede hacerlo.</div>
     <label>نام عمومی فروشگاه یا نماینده</label><input name="public_name" maxlength="80" value="{public_name}" placeholder="مثلاً فروشگاه پارس">
     <label>یادداشت داخلی گروه</label><textarea name="note" maxlength="500">{note}</textarea>
     <label>راه تماس مشتری با نماینده</label><textarea name="contact_text" maxlength="1000" placeholder="آیدی تلگرام، شماره تماس و ساعت پاسخ‌گویی">{contact}</textarea>
@@ -2983,7 +2988,7 @@ def resellers_page(session: dict[str, object]) -> str:
         <td data-label="تخصیص یافته">{human_bytes(allocated)}</td><td data-label="انقضا">{html.escape(str(row["expires_on"] or "بدون انقضا"))}</td>
         <td data-label="وضعیت"><span class="badge {'active' if row['enabled'] else 'blocked'}">{'فعال' if row['enabled'] else 'غیرفعال'}</span><br><span class="muted">{'فروش عمومی' if row['public_sales_enabled'] else 'فروش خصوصی'}</span></td>
         <td data-label="Actions"><div class="actions"><a class="btn secondary" href="/resellers/edit?u={urllib.parse.quote(username)}">Edit</a>
-        <a class="btn secondary" href="/?group={urllib.parse.quote(username)}">Users</a>
+        <a class="btn secondary" href="/?group={urllib.parse.quote(username)}">Abrir panel</a>
         <form method="post" action="/resellers/delete"><input type="hidden" name="csrf" value="{csrf}"><input type="hidden" name="username" value="{html.escape(username, quote=True)}">
         <button class="danger" data-confirm="Delete this reseller? Their customers must be removed first.">Delete</button></form></div></td></tr>''')
     return page("شبکه نمایندگان", f'''<section class="card" dir="rtl"><div class="top"><div><span class="eyebrow">ساختار چندسطحی</span><h2>شبکه نمایندگان</h2></div>
@@ -3009,7 +3014,7 @@ def applications_page(session: dict[str, object]) -> str:
     rendered = []
     for row in rows:
         actions = ""
-        if row["status"] == "pending" and (is_owner(session) or str(row["requested_parent"]) == actor):
+        if row["status"] == "pending" and is_owner(session):
             suggested = "r" + base36(int(row["telegram_id"]))[-12:]
             actions = f'''<details><summary class="btn">بررسی درخواست</summary><form method="post" action="/applications/approve">
             <input type="hidden" name="csrf" value="{csrf}"><input type="hidden" name="id" value="{row['id']}">
@@ -3793,9 +3798,8 @@ class Handler(BaseHTTPRequestHandler):
                     raise ValueError("Reseller credit must be greater than zero")
                 expires = form.get("expires_on", "").strip()
                 dt.date.fromisoformat(expires)
-                parent_username = form.get("parent_username", actor).strip() if is_owner(session) else actor
-                if parent_username != actor and not is_owner(session):
-                    raise ValueError("شاخه بالاتر نامعتبر است")
+                # Sellers are independent panels directly managed by the sole owner.
+                parent_username = ADMIN_USERNAME
                 validate_child_allocation(parent_username, credit, expires)
                 salt,digest = hash_password(password)
                 notification_telegram_id = form.get("notification_telegram_id", "").strip()
@@ -3813,7 +3817,7 @@ class Handler(BaseHTTPRequestHandler):
                          form.get("note","").strip()[:500],form.get("contact_text","").strip()[:1000],
                          1 if form.get("public_sales_enabled")=="1" else 0,
                          form.get("public_name","").strip()[:80],
-                         1 if form.get("can_create_resellers")=="1" else 0,
+                         0,
                          notification_telegram_id,now,now),
                     )
                 audit(actor,"reseller.create",username,source_ip=self.source_ip)
@@ -3837,12 +3841,11 @@ class Handler(BaseHTTPRequestHandler):
                 with db() as conn:
                     conn.execute(
                         """UPDATE admins SET traffic_credit=?,expires_on=?,enabled=?,note=?,contact_text=?,
-                        public_sales_enabled=?,public_name=?,can_create_resellers=?,notification_telegram_id=?,updated_at=? WHERE username=?""",
+                        public_sales_enabled=?,public_name=?,can_create_resellers=0,notification_telegram_id=?,updated_at=? WHERE username=?""",
                         (credit,expires,1 if form.get("enabled","1")=="1" else 0,
                          form.get("note","").strip()[:500],form.get("contact_text","").strip()[:1000],
                          1 if form.get("public_sales_enabled")=="1" else 0,
-                         form.get("public_name","").strip()[:80],
-                         1 if form.get("can_create_resellers")=="1" else 0,notification_telegram_id,iso_now(),username),
+                         form.get("public_name","").strip()[:80],notification_telegram_id,iso_now(),username),
                     )
                     if password:
                         if len(password) < 8:
@@ -3935,9 +3938,9 @@ class Handler(BaseHTTPRequestHandler):
                     application = conn.execute("SELECT * FROM reseller_applications WHERE id=? AND status='pending'", (application_id,)).fetchone()
                 if not application or (not is_owner(session) and str(application["requested_parent"]) != actor):
                     raise ValueError("درخواست پیدا نشد")
-                parent_username = str(application["requested_parent"])
-                if not is_owner(session) and not can_create_resellers(session):
-                    raise ValueError("اجازه ساخت زیرنماینده فعال نیست")
+                if not is_owner(session):
+                    raise ValueError("Solo la cuenta administradora puede crear vendedores")
+                parent_username = ADMIN_USERNAME
                 username = form.get("username", "").strip()
                 password = form.get("password", "")
                 if not USERNAME_RE.fullmatch(username) or len(password) < 8:
@@ -3949,7 +3952,7 @@ class Handler(BaseHTTPRequestHandler):
                 with db() as conn:
                     conn.execute("""INSERT INTO admins(username,salt,password_hash,totp_secret,role,parent_username,
                       traffic_credit,expires_on,enabled,note,contact_text,public_sales_enabled,public_name,
-                      can_create_resellers,notification_telegram_id,created_at,updated_at) VALUES(?,?,?,'','reseller',?,?,?,1,?,?,1,?,1,?,?,?)""",
+                      can_create_resellers,notification_telegram_id,created_at,updated_at) VALUES(?,?,?,'','reseller',?,?,?,1,?,?,1,?,0,?,?,?)""",
                       (username,salt,digest,parent_username,credit,expires,"درخواست تلگرام",str(application["phone"]),username,str(application["telegram_id"]),now,now))
                     conn.execute("UPDATE reseller_applications SET status='approved',handled_by=?,updated_at=? WHERE id=?", (actor,now,application_id))
                 bot_admin = admin_record(str(application["bot_owner"]))
@@ -3960,6 +3963,8 @@ class Handler(BaseHTTPRequestHandler):
                 audit(actor, "reseller.application_approved", username, str(application_id), self.source_ip)
                 self.redirect("/applications")
             elif parsed.path == "/applications/reject":
+                if not is_owner(session):
+                    raise ValueError("Solo la cuenta administradora puede dar de baja vendedores")
                 application_id = int(form.get("id", "0"))
                 with db() as conn:
                     application = conn.execute("SELECT * FROM reseller_applications WHERE id=? AND status='pending'", (application_id,)).fetchone()

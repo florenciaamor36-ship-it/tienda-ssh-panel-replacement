@@ -227,6 +227,96 @@ class TelegramFlowTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "2, 6, 12 o 24"):
             panel.trial_expiry(3, start)
 
+    def test_only_owner_can_create_and_manage_reseller_panels(self):
+        now = panel.iso_now()
+        with panel.db() as conn:
+            conn.execute(
+                """INSERT INTO admins(username,salt,password_hash,role,parent_username,
+                traffic_credit,expires_on,enabled,can_create_resellers,created_at,updated_at)
+                VALUES('seller_gate',x'01',x'01','reseller','admin',10737418240,'2099-01-01',1,1,?,?)""",
+                (now, now),
+            )
+        panel.initialize_database()
+        seller_session = {"u": "seller_gate", "role": "reseller", "csrf": "seller-csrf"}
+        owner_session = {"u": panel.ADMIN_USERNAME, "role": "owner", "csrf": "owner-csrf"}
+        self.assertTrue(panel.can_create_resellers(owner_session))
+        self.assertFalse(panel.can_create_resellers(seller_session))
+        self.assertFalse(panel.can_manage_reseller(seller_session, "seller_gate"))
+        owner_reseller_page = panel.resellers_page(owner_session)
+        seller_reseller_page = panel.resellers_page(seller_session)
+        self.assertIn("Abrir panel", owner_reseller_page)
+        self.assertIn("No tienes permiso", seller_reseller_page)
+        self.assertNotIn("href=\"/resellers/edit?u=seller_gate\"", seller_reseller_page)
+        self.assertNotIn("name=\"can_create_resellers\"", panel.reseller_form(owner_session))
+
+        form = {
+            "csrf": seller_session["csrf"], "username": "seller_intrusion", "password": "seller-password",
+            "credit_gb": "1", "expires_on": "2099-01-01", "parent_username": "seller_gate",
+            "enabled": "1", "note": "", "contact_text": "", "public_sales_enabled": "0",
+            "public_name": "", "can_create_resellers": "1", "notification_telegram_id": "",
+        }
+
+        class FakeRequest:
+            path = "/resellers/create"
+            source_ip = "127.0.0.1"
+            def __init__(self, session, submitted): self.test_session, self.submitted = session, submitted
+            def read_form(self): return self.submitted
+            def require_session(self): return self.test_session
+            def require_csrf(self, _session, submitted): return submitted.get("csrf") == self.test_session["csrf"]
+            def send_html(self, content, status=200): self.response = (status, content)
+            def redirect(self, location, cookie=None): self.response = (302, location)
+
+        request = FakeRequest(seller_session, form)
+        panel.Handler.do_POST(request)
+        self.assertEqual(request.response[0], 400)
+        with panel.db() as conn:
+            self.assertIsNone(conn.execute("SELECT 1 FROM admins WHERE username='seller_intrusion'").fetchone())
+            self.assertEqual(conn.execute("SELECT can_create_resellers FROM admins WHERE username='seller_gate'").fetchone()[0], 0)
+
+        admin_form = dict(form, csrf=owner_session["csrf"], username="owner_created_seller", parent_username="seller_gate")
+        owner_request = FakeRequest(owner_session, admin_form)
+        panel.Handler.do_POST(owner_request)
+        self.assertEqual(owner_request.response[0], 302)
+        with panel.db() as conn:
+            created = conn.execute("SELECT role,parent_username,can_create_resellers FROM admins WHERE username='owner_created_seller'").fetchone()
+        self.assertEqual(tuple(created), ("reseller", panel.ADMIN_USERNAME, 0))
+        self.assertTrue(panel.can_manage_reseller(owner_session, "owner_created_seller"))
+        panel.insert_panel_user(
+            username="seller_owned_account", traffic_limit=1024, expires_on="2099-01-01",
+            expires_at="", max_connections=1, enabled=1, note="", password_hash="mock",
+            credential_token="mock", owner_username="owner_created_seller", source="panel",
+            created_at=panel.iso_now(),
+        )
+        self.assertIsNotNone(panel.visible_user(owner_session, "seller_owned_account"))
+        seller_panel_session = {"u": "owner_created_seller", "role": "reseller", "csrf": "seller-panel"}
+        self.assertIsNotNone(panel.visible_user(seller_panel_session, "seller_owned_account"))
+        self.assertIn("Abrir panel", panel.resellers_page(owner_session))
+
+    def test_owner_is_the_single_admin_and_migration_flattens_resellers(self):
+        now = panel.iso_now()
+        with panel.db() as conn:
+            conn.execute("DROP INDEX one_panel_owner_idx")
+            conn.execute(
+                """INSERT INTO admins(username,salt,password_hash,role,parent_username,
+                traffic_credit,expires_on,enabled,can_create_resellers,created_at,updated_at)
+                VALUES('legacy_owner',x'01',x'01','owner','',0,NULL,1,1,?,?)""",
+                (now, now),
+            )
+            conn.execute(
+                """INSERT INTO admins(username,salt,password_hash,role,parent_username,
+                traffic_credit,expires_on,enabled,can_create_resellers,created_at,updated_at)
+                VALUES('legacy_child',x'01',x'01','reseller','legacy_owner',1000,'2099-01-01',1,1,?,?)""",
+                (now, now),
+            )
+        panel.initialize_database()
+        with panel.db() as conn:
+            owners = conn.execute("SELECT username FROM admins WHERE role='owner'").fetchall()
+            legacy_owner = conn.execute("SELECT role,parent_username,can_create_resellers FROM admins WHERE username='legacy_owner'").fetchone()
+            child = conn.execute("SELECT role,parent_username,can_create_resellers FROM admins WHERE username='legacy_child'").fetchone()
+        self.assertEqual([row["username"] for row in owners], [panel.ADMIN_USERNAME])
+        self.assertEqual(tuple(legacy_owner), ("reseller", panel.ADMIN_USERNAME, 0))
+        self.assertEqual(tuple(child), ("reseller", panel.ADMIN_USERNAME, 0))
+
     def test_operational_observations_persist_for_applications_and_purchase_requests(self):
         now = panel.iso_now()
         salt, digest = panel.hash_password("temporary-passphrase")
