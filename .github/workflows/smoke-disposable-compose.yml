@@ -1,0 +1,77 @@
+name: Prueba integral desechable del panel y SSH
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'panel.py'
+      - 'Dockerfile'
+      - 'sshd_config'
+      - 'docker-compose.yml'
+      - 'build_installer.py'
+      - 'install.template.sh'
+      - 'install.sh'
+      - 'scripts/smoke_compose.py'
+      - 'tests/**'
+      - '.github/workflows/smoke-disposable-compose.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: disposable-smoke-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Obtener código
+        uses: actions/checkout@v4
+      - name: Probar suite local
+        run: |
+          python3 -m py_compile panel.py tests/test_telegram_flow.py scripts/smoke_compose.py
+          python3 -W error::ResourceWarning -m unittest discover -s tests -v
+      - name: Probar Compose, panel y autenticación SSH en entorno efímero
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          sudo apt-get update
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends sshpass
+          python3 build_installer.py
+          test -f install.sh
+          bash -n install.sh
+          smoke_dir="$(mktemp -d "$RUNNER_TEMP/rahban-smoke.XXXXXX")"
+          cleanup() {
+            cd "$smoke_dir" 2>/dev/null || true
+            docker compose down --volumes --remove-orphans >/dev/null 2>&1 || true
+            rm -rf -- "$smoke_dir"
+          }
+          trap cleanup EXIT
+          cp panel.py Dockerfile sshd_config docker-compose.yml scripts/smoke_compose.py "$smoke_dir/"
+          mkdir -p "$smoke_dir/secrets"
+          printf '%s\n' 'Disposable-Smoke-Admin-Password-Only-For-CI-2026!' > "$smoke_dir/secrets/admin_password"
+          chmod 600 "$smoke_dir/secrets/admin_password"
+          cd "$smoke_dir"
+          export CUSTOMER_SSH_BIND=127.0.0.1
+          export CUSTOMER_SSH_PORT=22222
+          export PANEL_HOST_PORT=19080
+          export PANEL_ADMIN_USERNAME=admin
+          export PANEL_TITLE='Panel Smoke CI'
+          export PANEL_PUBLIC_HOST=smoke.localhost
+          export PANEL_PUBLIC_URL=https://smoke.localhost
+          export PANEL_REQUIRE_TOTP=false
+          export CUSTOMER_PUBLIC_HOST=127.0.0.1
+          export PANEL_ADMIN_PASSWORD_FILE="$smoke_dir/secrets/admin_password"
+          export ACCOUNTING_INTERVAL_SECONDS=2
+          docker compose config --quiet
+          docker compose up -d --build
+          ready=0
+          for _ in $(seq 1 60); do
+            health="$(docker inspect ssh-vpn-panel --format '{{if .State.Health}}{{.State.Health.Status}}{{else}}{{.State.Status}}{{end}}' 2>/dev/null || true)"
+            if [[ "$health" == healthy ]]; then ready=1; break; fi
+            if [[ "$health" == unhealthy || "$health" == exited ]]; then docker compose logs; exit 1; fi
+            sleep 3
+          done
+          [[ "$ready" == 1 ]] || { docker compose logs; echo 'Compose health check timed out'; exit 1; }
+          SMOKE_ADMIN_PASSWORD='Disposable-Smoke-Admin-Password-Only-For-CI-2026!' SMOKE_SSH_PORT=22222 python3 smoke_compose.py
+          docker compose down --volumes --remove-orphans
+          echo 'PASS: ephemeral Compose smoke completed and its containers/networks/volumes were removed.'
