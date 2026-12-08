@@ -17,7 +17,7 @@ Proyecto independiente para evaluar y desarrollar un posible reemplazo funcional
 - La gestión SSH del upstream se conserva en esta copia aislada; no se ha conectado a una VPS ni se ejecutó su instalador.
 - Añadido un flujo administrativo para crear pruebas SSH de 2, 6, 12 o 24 horas, con conexiones máximas y Observaciones almacenadas en SQLite. El vencimiento por hora se conserva al editar.
 - Añadidos filtro de tipo «cuentas / pruebas» y marca visible para cuentas de prueba.
-- Quince pruebas automatizadas pasan con `ResourceWarning` tratado como error. Incluyen duración, persistencia local y filtro; no prueban provisión en un sshd real, interfaz móvil en dispositivo ni integración VPS.
+- Dieciséis pruebas automatizadas pasan con `ResourceWarning` tratado como error. Una invoca el manejador administrativo de creación de prueba y comprueba la persistencia en SQLite; la creación del usuario Unix está simulada. No prueba provisión en un sshd real, interfaz móvil en dispositivo ni integración VPS.
 - La URL de GitHub Pages es una **referencia visual estática**, no despliega esta aplicación. No usarla como panel operativo ni como demo funcional.
 - La API que se comunicará con las VPS queda expresamente pospuesta hasta que el panel esté completado y aceptado al 100%.
 

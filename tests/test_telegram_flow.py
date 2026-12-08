@@ -2,6 +2,7 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import panel
 
@@ -168,6 +169,56 @@ class TelegramFlowTests(unittest.TestCase):
         remaining = panel.dt.datetime.fromisoformat(row["expires_at"]) - panel.utcnow()
         self.assertGreater(remaining.total_seconds(), 7100)
         self.assertLessEqual(remaining.total_seconds(), 7200)
+
+    def test_admin_trial_submission_persists_without_touching_system_accounts(self):
+        token = panel.sign_session(panel.ADMIN_USERNAME)
+        session = panel.verify_session(token)
+        form = {
+            "csrf": session["csrf"],
+            "username": "handler_demo_trial",
+            "password": "temporary-test-password",
+            "limit_gb": "1",
+            "test_hours": "6",
+            "max_connections": "2",
+            "enabled": "1",
+            "note": "Creada por prueba aislada del manejador",
+        }
+
+        class FakeRequest:
+            path = "/users/create-test"
+            source_ip = "127.0.0.1"
+            is_https = False
+
+            def read_form(self):
+                return form
+
+            def require_session(self):
+                return session
+
+            def require_csrf(self, _session, submitted):
+                return submitted.get("csrf") == session["csrf"]
+
+            def send_html(self, content, status=200):
+                self.response = (status, content)
+
+        request = FakeRequest()
+        with (
+            patch.object(panel, "create_unix_user", return_value="mock-password-hash") as create_user,
+            patch.object(panel, "reconcile_accounts"),
+        ):
+            panel.Handler.do_POST(request)
+            create_user.assert_called_once_with("handler_demo_trial", "temporary-test-password")
+        self.assertEqual(request.response[0], 200)
+        self.assertIn("Prueba creada", request.response[1])
+        with panel.db() as conn:
+            row = conn.execute("SELECT * FROM users WHERE username=?", ("handler_demo_trial",)).fetchone()
+        self.assertIsNotNone(row)
+        self.assertEqual(row["source"], "panel_test")
+        self.assertEqual(row["note"], "Creada por prueba aislada del manejador")
+        self.assertEqual(row["max_connections"], 2)
+        remaining = panel.dt.datetime.fromisoformat(row["expires_at"]) - panel.utcnow()
+        self.assertGreater(remaining.total_seconds(), 5 * 3600 + 59 * 60)
+        self.assertLessEqual(remaining.total_seconds(), 6 * 3600)
 
     def test_trial_expiry_uses_selected_hours_and_rejects_other_values(self):
         start = panel.dt.datetime(2026, 12, 7, 22, 0, tzinfo=panel.dt.timezone.utc)
