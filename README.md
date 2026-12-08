@@ -19,7 +19,9 @@ Proyecto independiente para evaluar y desarrollar un posible reemplazo funcional
 - Añadido un flujo administrativo para crear pruebas SSH de 2, 6, 12 o 24 horas, con conexiones máximas y Observaciones almacenadas en SQLite. El vencimiento por hora se conserva al editar.
 - Añadidos filtro de tipo «cuentas / pruebas» y marca visible para cuentas de prueba.
 - Observaciones libres y persistentes disponibles también en solicitudes de compra y de alta de revendedor, con autorización según propietario/asignación; no se interpretan como estado de pago.
-- Diecinueve pruebas automatizadas pasan con `ResourceWarning` tratado como error. Incluyen administrador único, migración de vendedores a paneles directos, aislamiento, bloqueo de creación para vendedores y operación de paneles por el administrador, además de persistencia y permisos de observaciones. La creación del usuario Unix está simulada; no prueba provisión en un sshd real, interfaz móvil en dispositivo ni integración VPS.
+- Veinte pruebas automatizadas pasan con `ResourceWarning` tratado como error. Incluyen administrador único, migración de vendedores a paneles directos, aislamiento, bloqueo de creación para vendedores y operación de paneles por el administrador, además de persistencia y permisos de observaciones. La creación del usuario Unix está simulada; no prueba provisión en un sshd real, interfaz móvil en dispositivo ni integración VPS.
+- `python3 build_installer.py` genera el instalador autónomo con el estado actual del panel, Dockerfile, configuración SSH y Compose; verifica byte a byte el contenido empaquetado y ejecuta `bash -n`. Esta comprobación local no instala ni despliega.
+- La instalación real sigue pendiente de revisión adicional y una VPS nueva desechable con acceso de recuperación; no ejecutar en servidores activos.
 - La URL de GitHub Pages es una **referencia visual estática**, no despliega esta aplicación. No usarla como panel operativo ni como demo funcional.
 - La API que se comunicará con las VPS queda expresamente pospuesta hasta que el panel esté completado y aceptado al 100%.
 

@@ -1,7 +1,8 @@
 import { readFileSync, writeFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { dirname, resolve } from "node:path";
 
-const directory = resolve(import.meta.dirname);
+const directory = dirname(fileURLToPath(import.meta.url));
 const inputs = {
   PANEL_PY_B64: "panel.py",
   DOCKERFILE_B64: "Dockerfile",
