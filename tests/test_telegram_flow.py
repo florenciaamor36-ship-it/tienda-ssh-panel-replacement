@@ -287,10 +287,24 @@ class TelegramFlowTests(unittest.TestCase):
             credential_token="mock", owner_username="owner_created_seller", source="panel",
             created_at=panel.iso_now(),
         )
+        panel.insert_panel_user(
+            username="other_seller_account", traffic_limit=1024, expires_on="2099-01-01",
+            expires_at="", max_connections=1, enabled=1, note="", password_hash="mock",
+            credential_token="mock", owner_username="seller_gate", source="panel",
+            created_at=panel.iso_now(),
+        )
         self.assertIsNotNone(panel.visible_user(owner_session, "seller_owned_account"))
         seller_panel_session = {"u": "owner_created_seller", "role": "reseller", "csrf": "seller-panel"}
         self.assertIsNotNone(panel.visible_user(seller_panel_session, "seller_owned_account"))
         self.assertIn("Abrir panel", panel.resellers_page(owner_session))
+        owner_dashboard = panel.dashboard(owner_session, group="owner_created_seller")
+        self.assertIn("seller_owned_account", owner_dashboard)
+        self.assertNotIn("other_seller_account", owner_dashboard)
+        self.assertIn('/users/new?owner=owner_created_seller', owner_dashboard)
+        self.assertIn('/users/new?test=1&owner=owner_created_seller', owner_dashboard)
+        owner_new_account = panel.user_form(owner_session, default_owner="owner_created_seller")
+        self.assertIn('value="owner_created_seller" selected', owner_new_account)
+        self.assertIn('value="admin"', owner_new_account)
 
     def test_owner_is_the_single_admin_and_migration_flattens_resellers(self):
         now = panel.iso_now()

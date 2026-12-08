@@ -2823,7 +2823,7 @@ def dashboard(
       <div class="card metric"><span class="muted">ترافیک مصرف‌شده</span><strong>{human_bytes(used)}</strong></div>
       {credit_metric}</section>{group_panel}{filter_panel}
     <section class="card"><div class="top"><h2>حساب‌های مشتریان</h2>
-      <div><a class="btn secondary" href="/users/new?test=1">Crear prueba SSH</a> <a class="btn" href="/users/new">ساخت حساب</a></div></div>
+      <div><a class="btn secondary" href="/users/new?test=1{('&owner=' + urllib.parse.quote(group)) if is_owner(session) and group else ''}">Crear prueba SSH</a> <a class="btn" href="/users/new{('?owner=' + urllib.parse.quote(group)) if is_owner(session) and group else ''}">Crear cuenta</a></div></div>
       <div class="table-wrap"><table class="responsive"><thead><tr><th>کاربر</th><th>گروه</th><th>وضعیت</th>
       <th>مصرف</th><th>انقضا</th><th>اتصال</th><th>آخرین IP</th><th>عملیات</th>
       </tr></thead><tbody>{''.join(user_rows) or empty}</tbody></table></div>
@@ -2836,6 +2836,7 @@ def user_form(
     row: sqlite3.Row | None = None,
     error: str = "",
     test_mode: bool = False,
+    default_owner: str = "",
 ) -> str:
     editing = row is not None
     is_test = test_mode or bool(row and str(row["source"]) == "panel_test")
@@ -2848,6 +2849,10 @@ def user_form(
     enabled = bool(row["enabled"]) if row else True
     note = html.escape(row["note"] or "") if row else ""
     current_owner = str(row["owner_username"] or ADMIN_USERNAME) if row else str(session["u"])
+    if not row and is_owner(session) and default_owner:
+        candidate_owner = admin_record(default_owner)
+        if candidate_owner and candidate_owner["role"] in ("owner", "reseller") and bool(candidate_owner["enabled"]):
+            current_owner = default_owner
     if is_owner(session):
         with db() as conn:
             owners = conn.execute(
@@ -3334,8 +3339,10 @@ class Handler(BaseHTTPRequestHandler):
                 dashboard(session, notice[:300], group[:32], search[:80], status_filter[:16], kind_filter[:16])
             )
         elif parsed.path == "/users/new":
-            test_mode = urllib.parse.parse_qs(parsed.query).get("test", [""])[-1] == "1"
-            self.send_html(user_form(session, test_mode=test_mode))
+            query = urllib.parse.parse_qs(parsed.query)
+            test_mode = query.get("test", [""])[-1] == "1"
+            default_owner = query.get("owner", [""])[-1] if is_owner(session) else ""
+            self.send_html(user_form(session, test_mode=test_mode, default_owner=default_owner))
         elif parsed.path == "/users/edit":
             username = urllib.parse.parse_qs(parsed.query).get("u", [""])[-1]
             row = visible_user(session, username)

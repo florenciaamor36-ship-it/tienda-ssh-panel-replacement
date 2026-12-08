@@ -41,7 +41,7 @@ No se considera completo por tener una pantalla de demostración o porque compil
 
 ## Etapa 3 — clientes y revendedores
 
-- [~] Paneles de vendedores independientes por credencial y datos de clientes filtrados por propietario. Se cerró creación/eliminación de vendedores al administrador, se fuerza jerarquía plana de vendedores bajo el único administrador, y el administrador puede abrir el panel/listado de cada vendedor y operar sus cuentas. El aislamiento de cuentas está probado en local; falta ampliar pruebas a todas las entidades e interfaz desplegada.
+- [~] Paneles de vendedores independientes por credencial y datos de clientes filtrados por propietario. Se cerró creación/eliminación de vendedores al administrador, se fuerza jerarquía plana bajo el único administrador, y el administrador puede abrir la vista filtrada por vendedor y operar sus cuentas; al crear una cuenta o prueba desde esa vista, el dueño seleccionado queda preseleccionado. Aislamiento, filtros y flujo se prueban en local; falta ampliar a todas las entidades e interfaz desplegada.
 - [~] Crédito y asignación con controles de saldo/vencimiento presentes; faltan suscripciones, liquidación de recursos, planes y descuentos por tramo.
 - [ ] Vista por revendedor de sus clientes/cuentas, actividad, consumos y renovaciones.
 - [ ] Avisos/notificaciones para cambios importantes, pedidos y vencimientos.
