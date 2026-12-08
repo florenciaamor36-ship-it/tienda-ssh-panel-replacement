@@ -41,7 +41,7 @@ No se considera completo por tener una pantalla de demostración o porque compil
 
 ## Etapa 3 — clientes y revendedores
 
-- [~] Paneles de vendedores independientes por credencial y datos de clientes filtrados por propietario. Se cerró creación/eliminación de vendedores al administrador, se fuerza jerarquía plana bajo el único administrador, y el administrador puede abrir la vista filtrada por vendedor y operar sus cuentas; al crear una cuenta o prueba desde esa vista, el dueño seleccionado queda preseleccionado. Aislamiento, filtros y flujo se prueban en local; falta ampliar a todas las entidades e interfaz desplegada.
+- [~] Paneles de vendedores independientes por credencial y datos de clientes filtrados por propietario. Se cerró creación/eliminación y baja/reactivación al administrador, se fuerza jerarquía plana bajo el único administrador, y el administrador puede abrir la vista filtrada y operar las cuentas; al crear cuenta/prueba desde ella, el vendedor queda preseleccionado. Dar de baja deshabilita el panel y bloquea el acceso de sus cuentas; reactivar recupera solo las cuentas aún vigentes. Aislamiento, filtros y flujo probados en local; faltan más entidades e interfaz desplegada.
 - [~] Crédito y asignación con controles de saldo/vencimiento presentes; faltan suscripciones, liquidación de recursos, planes y descuentos por tramo.
 - [ ] Vista por revendedor de sus clientes/cuentas, actividad, consumos y renovaciones.
 - [ ] Avisos/notificaciones para cambios importantes, pedidos y vencimientos.
@@ -89,6 +89,6 @@ No se considera completo por tener una pantalla de demostración o porque compil
 - Se quitaron los planes de muestra en toman del alta nueva para no mostrar precios/moneda ajenos como si fueran configurados para Argentina; las configuraciones explícitas se conservan.
 - Se corrigió el cierre de conexiones SQLite en sus bloques de contexto, evitando acumular handles abiertos.
 - Hay funcionalidades SSH, revendedores, planes, bot de Telegram, auditoría y backup en la base.
-- Diecinueve pruebas pasan con `ResourceWarning` tratado como error: incluyen renderizado y filtros, aislamiento entre vendedores, administrador único, migración de jerarquía, denegación de altas por vendedor y creación/gestión de panel por administrador, notas editables y permisos, límites, base de datos y flujo de pruebas SSH. La creación del usuario Unix se simula: no se ejecutó `useradd`, no hubo servidor SSH real, integración, despliegue ni prueba en VPS.
+- Veinte pruebas pasan con `ResourceWarning` tratado como error: incluyen renderizado y filtros, aislamiento entre vendedores, administrador único y migración, denegación de altas por vendedor, creación/gestión y baja/reactivación de paneles, notas/permisos, límites y flujo de pruebas SSH. La creación del usuario Unix se simula: no se ejecutó `useradd`, no hubo servidor SSH real, integración, despliegue ni prueba en VPS.
 - No hay pasarela de pagos integrada y no se debe incluir un estado, botón ni bloqueo por pagado/no pagado. El control queda en manos de la usuaria, fuera del panel, con anotaciones libres en Observaciones. Los pedidos pendientes permiten el flujo normal de creación/renovación; pruebas verifican que no hay confirmación de pago requerida.
 - No se implementaron todavía los módulos que faltan, no se desplegó y no hay cuentas reales migradas.

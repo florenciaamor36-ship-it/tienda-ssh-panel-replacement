@@ -2994,11 +2994,13 @@ def resellers_page(session: dict[str, object]) -> str:
         <td data-label="وضعیت"><span class="badge {'active' if row['enabled'] else 'blocked'}">{'فعال' if row['enabled'] else 'غیرفعال'}</span><br><span class="muted">{'فروش عمومی' if row['public_sales_enabled'] else 'فروش خصوصی'}</span></td>
         <td data-label="Actions"><div class="actions"><a class="btn secondary" href="/resellers/edit?u={urllib.parse.quote(username)}">Edit</a>
         <a class="btn secondary" href="/?group={urllib.parse.quote(username)}">Abrir panel</a>
+        <form method="post" action="/resellers/status"><input type="hidden" name="csrf" value="{csrf}"><input type="hidden" name="username" value="{html.escape(username, quote=True)}"><input type="hidden" name="enabled" value="{0 if row['enabled'] else 1}">
+        <button class="{'danger' if row['enabled'] else 'secondary'}" data-confirm="{'Dar de baja este vendedor y suspender temporalmente sus cuentas?' if row['enabled'] else 'Reactivar este panel y sus cuentas vigentes?'}">{'Dar de baja' if row['enabled'] else 'Reactivar panel'}</button></form>
         <form method="post" action="/resellers/delete"><input type="hidden" name="csrf" value="{csrf}"><input type="hidden" name="username" value="{html.escape(username, quote=True)}">
-        <button class="danger" data-confirm="Delete this reseller? Their customers must be removed first.">Delete</button></form></div></td></tr>''')
-    return page("شبکه نمایندگان", f'''<section class="card" dir="rtl"><div class="top"><div><span class="eyebrow">ساختار چندسطحی</span><h2>شبکه نمایندگان</h2></div>
-    <a class="btn" href="/resellers/new">ساخت زیرنماینده</a></div><div class="table-wrap"><table class="responsive"><thead><tr>
-    <th>نماینده</th><th>شاخه بالاتر</th><th>اعتبار باقی‌مانده</th><th>تخصیص یافته</th><th>انقضا</th><th>وضعیت</th><th>عملیات</th></tr></thead>
+        <button class="danger" data-confirm="Eliminar definitivamente solo si no tiene cuentas ni vendedores asociados.">Eliminar</button></form></div></td></tr>''')
+    return page("Vendedores", f'''<section class="card" dir="rtl"><div class="top"><div><span class="eyebrow">Cuentas independientes</span><h2>Paneles de vendedores</h2></div>
+    <a class="btn" href="/resellers/new">Crear panel vendedor</a></div><div class="table-wrap"><table class="responsive"><thead><tr>
+    <th>Vendedor / panel</th><th>Administrador</th><th>Crédito disponible</th><th>Asignado</th><th>Vencimiento</th><th>Estado</th><th>Acciones</th></tr></thead>
     <tbody>{''.join(rendered) or '<tr><td class="muted">هنوز زیرنماینده‌ای ساخته نشده است.</td></tr>'}</tbody></table></div></section>''', session)
 
 
@@ -3861,7 +3863,24 @@ class Handler(BaseHTTPRequestHandler):
                         conn.execute("UPDATE admins SET salt=?,password_hash=? WHERE username=?",(salt,digest,username))
                 audit(actor,"reseller.update",username,source_ip=self.source_ip)
                 self.redirect("/resellers")
+            elif parsed.path == "/resellers/status":
+                if not is_owner(session):
+                    raise ValueError("Solo la cuenta administradora puede dar de baja o reactivar vendedores")
+                username = form.get("username", "")
+                row = admin_record(username)
+                if not row or row["role"] != "reseller" or str(row["parent_username"]) != ADMIN_USERNAME:
+                    raise ValueError("Panel de vendedor no encontrado")
+                enabled_value = form.get("enabled", "")
+                if enabled_value not in {"0", "1"}:
+                    raise ValueError("Estado de panel inválido")
+                enabled = int(enabled_value)
+                with db() as conn:
+                    conn.execute("UPDATE admins SET enabled=?,updated_at=? WHERE username=?", (enabled, iso_now(), username))
+                audit(actor, "reseller.reactivate" if enabled else "reseller.suspend", username, source_ip=self.source_ip)
+                self.redirect("/resellers?notice=" + urllib.parse.quote("Panel reactivado" if enabled else "Panel dado de baja; las cuentas vigentes quedan suspendidas"))
             elif parsed.path == "/resellers/delete":
+                if not is_owner(session):
+                    raise ValueError("Solo la cuenta administradora puede eliminar vendedores")
                 username = form.get("username", "")
                 if not can_manage_reseller(session, username):
                     raise ValueError("Reseller not found")

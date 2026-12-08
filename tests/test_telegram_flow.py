@@ -302,9 +302,53 @@ class TelegramFlowTests(unittest.TestCase):
         self.assertNotIn("other_seller_account", owner_dashboard)
         self.assertIn('/users/new?owner=owner_created_seller', owner_dashboard)
         self.assertIn('/users/new?test=1&owner=owner_created_seller', owner_dashboard)
+        self.assertIn("Dar de baja", owner_reseller_page)
         owner_new_account = panel.user_form(owner_session, default_owner="owner_created_seller")
         self.assertIn('value="owner_created_seller" selected', owner_new_account)
         self.assertIn('value="admin"', owner_new_account)
+
+    def test_owner_can_suspend_and_reactivate_reseller_panel(self):
+        now = panel.iso_now()
+        with panel.db() as conn:
+            conn.execute(
+                """INSERT INTO admins(username,salt,password_hash,role,parent_username,
+                traffic_credit,expires_on,enabled,created_at,updated_at)
+                VALUES('seller_suspend',x'01',x'01','reseller','admin',10737418240,'2099-01-01',1,?,?)""",
+                (now, now),
+            )
+        panel.insert_panel_user(
+            username="suspend_target", traffic_limit=1024, expires_on="2099-01-01", expires_at="",
+            max_connections=1, enabled=1, note="", password_hash="mock", credential_token="mock",
+            owner_username="seller_suspend", source="panel", created_at=now,
+        )
+        session = {"u": panel.ADMIN_USERNAME, "role": "owner", "csrf": "owner-csrf"}
+
+        class FakeRequest:
+            source_ip = "127.0.0.1"
+            path = "/resellers/status"
+            def __init__(self, submitted): self.submitted = submitted
+            def read_form(self): return self.submitted
+            def require_session(self): return session
+            def require_csrf(self, _session, submitted): return submitted.get("csrf") == session["csrf"]
+            def redirect(self, location, cookie=None): self.response = (302, location)
+            def send_html(self, content, status=200): self.response = (status, content)
+
+        disable = FakeRequest({"csrf":"owner-csrf","username":"seller_suspend","enabled":"0"})
+        panel.Handler.do_POST(disable)
+        self.assertEqual(disable.response[0], 302)
+        with panel.db() as conn:
+            disabled = conn.execute("SELECT enabled FROM admins WHERE username='seller_suspend'").fetchone()[0]
+            account = conn.execute("SELECT * FROM users WHERE username='suspend_target'").fetchone()
+        self.assertEqual(disabled, 0)
+        self.assertEqual(panel.account_should_work(account), (False, "group disabled"))
+
+        enable = FakeRequest({"csrf":"owner-csrf","username":"seller_suspend","enabled":"1"})
+        panel.Handler.do_POST(enable)
+        self.assertEqual(enable.response[0], 302)
+        with panel.db() as conn:
+            enabled = conn.execute("SELECT enabled FROM admins WHERE username='seller_suspend'").fetchone()[0]
+        self.assertEqual(enabled, 1)
+        self.assertEqual(panel.account_should_work(account), (True, "active"))
 
     def test_owner_is_the_single_admin_and_migration_flattens_resellers(self):
         now = panel.iso_now()

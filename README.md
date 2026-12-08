@@ -14,7 +14,7 @@ Proyecto independiente para evaluar y desarrollar un posible reemplazo funcional
 
 ## Avance de la copia funcional
 
-- Acceso acordado: existe una sola cuenta administradora; los vendedores ingresan con su propio usuario/contraseña y ven solamente sus cuentas. Solo el administrador crea, elimina y administra vendedores; puede abrir la vista filtrada de cada vendedor y operar sus cuentas. Al crear una cuenta o prueba desde esa vista, el dueño queda preseleccionado. Una migración fuerza vendedores a depender directamente del administrador y desactiva el permiso heredado de crear otros vendedores.
+- Acceso acordado: existe una sola cuenta administradora; los vendedores ingresan con su propio usuario/contraseña y ven solamente sus cuentas. Solo el administrador crea, elimina, suspende y reactiva vendedores; puede abrir la vista filtrada de cada vendedor y operar sus cuentas. Al crear una cuenta o prueba desde esa vista, el vendedor queda preseleccionado. Suspender el panel bloquea las cuentas vigentes del vendedor; al reactivarlo solo regresan las no vencidas. Una migración fuerza vendedores a depender directamente del administrador y desactiva el permiso heredado de crear otros vendedores.
 - La gestión SSH del upstream se conserva en esta copia aislada; no se ha conectado a una VPS ni se ejecutó su instalador.
 - Añadido un flujo administrativo para crear pruebas SSH de 2, 6, 12 o 24 horas, con conexiones máximas y Observaciones almacenadas en SQLite. El vencimiento por hora se conserva al editar.
 - Añadidos filtro de tipo «cuentas / pruebas» y marca visible para cuentas de prueba.
