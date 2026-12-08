@@ -2991,8 +2991,29 @@ def resellers_page(session: dict[str, object]) -> str:
     for row in rows:
         username = str(row["username"])
         credit, allocated, remaining = reseller_allocation(username)
-        rendered.append(f'''<tr><td data-label="نماینده"><strong>{html.escape(str(row["public_name"] or username))}</strong><br>
-        <code>{html.escape(username)}</code><br>
+        with db() as conn:
+            accounts = conn.execute(
+                "SELECT * FROM users WHERE owner_username=? ORDER BY created_at DESC", (username,)
+            ).fetchall()
+            last_activity = conn.execute(
+                "SELECT created_at,action,target FROM audit_log WHERE actor=? ORDER BY id DESC LIMIT 1",
+                (username,),
+            ).fetchone()
+        account_total = len(accounts)
+        active_total = sum(1 for account in accounts if account_should_work(account)[0])
+        traffic_total = sum(int(account["used_bytes"]) for account in accounts)
+        activity_label = (
+            f'{html.escape(str(last_activity["action"]))} · {html.escape(str(last_activity["target"]))} · '
+            f'{html.escape(str(last_activity["created_at"]))}'
+            if last_activity else "Sin actividad registrada"
+        )
+        summary = (
+            f'<span class="muted">Cuentas: {account_total} · Vigentes: {active_total} · '
+            f'Tráfico registrado: {human_bytes(traffic_total)}</span><br>'
+            f'<span class="muted">Última acción: {activity_label}</span>'
+        )
+        rendered.append(f'''<tr><td data-label="Vendedor / panel"><strong>{html.escape(str(row["public_name"] or username))}</strong><br>
+        <code>{html.escape(username)}</code><br>{summary}<br>
         <span class="muted">{html.escape(str(row["note"] or ""))}</span></td>
         <td data-label="شاخه بالاتر">{html.escape(str(row["parent_username"] or ADMIN_USERNAME))}</td>
         <td data-label="اعتبار">{human_bytes(remaining)} / {human_bytes(credit)}</td>

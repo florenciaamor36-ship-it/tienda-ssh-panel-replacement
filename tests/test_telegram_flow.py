@@ -326,6 +326,15 @@ class TelegramFlowTests(unittest.TestCase):
             credential_token="mock", owner_username="seller_gate", source="panel",
             created_at=panel.iso_now(),
         )
+        with panel.db() as conn:
+            conn.execute(
+                "INSERT INTO audit_log(created_at,actor,action,target,detail,source_ip) VALUES(?,?,?,?,?,?)",
+                (panel.iso_now(), "owner_created_seller", "user.extend", "seller_owned_account", "days=30", "127.0.0.1"),
+            )
+        reseller_page = panel.resellers_page(owner_session)
+        self.assertIn("Cuentas: 1 · Vigentes: 1", reseller_page)
+        self.assertIn("Tráfico registrado: 0.0 B", reseller_page)
+        self.assertIn("Última acción: user.extend · seller_owned_account", reseller_page)
         self.assertIsNotNone(panel.visible_user(owner_session, "seller_owned_account"))
         seller_panel_session = {"u": "owner_created_seller", "role": "reseller", "csrf": "seller-panel"}
         self.assertIsNotNone(panel.visible_user(seller_panel_session, "seller_owned_account"))

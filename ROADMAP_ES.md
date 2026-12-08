@@ -43,7 +43,7 @@ No se considera completo por tener una pantalla de demostración o porque compil
 
 - [~] Paneles de vendedores independientes por credencial y datos de clientes filtrados por propietario. Se cerró creación/eliminación y baja/reactivación al administrador, se fuerza jerarquía plana bajo el único administrador, y el administrador puede abrir la vista filtrada y operar las cuentas; al crear cuenta/prueba desde ella, el vendedor queda preseleccionado. Dar de baja deshabilita el panel y bloquea el acceso de sus cuentas; reactivar recupera solo las cuentas aún vigentes. Aislamiento, filtros y flujo probados en local; faltan más entidades e interfaz desplegada.
 - [~] Crédito y asignación con controles de saldo/vencimiento presentes; faltan suscripciones, liquidación de recursos, planes y descuentos por tramo.
-- [ ] Vista por revendedor de sus clientes/cuentas, actividad, consumos y renovaciones.
+- [~] Vista de vendedores ampliada con conteo de cuentas, vigentes, tráfico contabilizado y última acción de auditoría por vendedor. Es resumen local del registro disponible, no consumo/estado SSH en vivo; faltan búsqueda, filtros, renovaciones y revisión de permisos/interfaz completa.
 - [ ] Avisos/notificaciones para cambios importantes, pedidos y vencimientos.
 
 ## Etapa 4 — operación comercial
@@ -89,7 +89,7 @@ No se considera completo por tener una pantalla de demostración o porque compil
 - Se quitaron los planes de muestra en toman del alta nueva para no mostrar precios/moneda ajenos como si fueran configurados para Argentina; las configuraciones explícitas se conservan.
 - Se corrigió el cierre de conexiones SQLite en sus bloques de contexto, evitando acumular handles abiertos.
 - Hay funcionalidades SSH, revendedores, planes, bot de Telegram, auditoría y backup en la base.
-- Veintiuna pruebas pasan con `ResourceWarning` tratado como error: incluyen renderizado y filtros, aislamiento, administrador único/migración, denegación de altas, creación/gestión/baja/reactivación de paneles, Observaciones persistentes y escapadas al editar cuentas, límites y flujo de pruebas SSH. La creación del usuario Unix se simula: no se ejecutó `useradd`, no hubo servidor SSH real, integración, despliegue ni prueba en VPS.
+- Veintiuna pruebas pasan con `ResourceWarning` tratado como error: incluyen renderizado/filtros, aislamiento, administrador único/migración, alta/baja/reactivación de paneles, Observaciones persistentes/escapadas, edición de cuentas y resumen local de vendedores, límites y flujo de pruebas SSH. La creación del usuario Unix se simula: no se ejecutó `useradd`, no hubo servidor SSH real, integración, despliegue ni prueba en VPS.
 - Formulario funcional de cuenta/prueba y edición traducido al español; se añadió prueba de guardar, reabrir y escapar Observaciones ante HTML.
 - [x] Recuperar/generar el instalador autónomo desde el estado actual: `python3 build_installer.py` empaqueta `panel.py`, Dockerfile, sshd_config y Compose, compara los bytes incluidos y valida sintaxis Bash. Generado y comprobado localmente; no equivale a revisión de seguridad completa ni a instalar.
 - [ ] Revisión de seguridad y validación de instalador con VPS nueva desechable, firewall y consola de recuperación confirmados; no usar servidores activos.
