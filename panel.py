@@ -421,6 +421,13 @@ def iso_now() -> str:
     return utcnow().replace(microsecond=0).isoformat()
 
 
+def trial_expiry(hours: int, now: dt.datetime | None = None) -> str:
+    if hours not in {2, 6, 12, 24}:
+        raise ValueError("La duración debe ser 2, 6, 12 o 24 horas.")
+    base = now or utcnow()
+    return (base + dt.timedelta(hours=hours)).replace(microsecond=0).isoformat()
+
+
 def run(
     args: list[str],
     *,
@@ -2558,6 +2565,30 @@ def credential_page(
     return page(heading, body, session)
 
 
+def insert_panel_user(
+    username: str,
+    traffic_limit: int,
+    expires_on: str | None,
+    expires_at: str,
+    max_connections: int,
+    enabled: int,
+    note: str,
+    password_hash: str,
+    credential_token: str,
+    owner_username: str,
+    source: str,
+    created_at: str,
+) -> None:
+    with db() as conn:
+        conn.execute(
+            """INSERT INTO users(username,traffic_limit,expires_on,expires_at,
+            max_connections,enabled,note,password_hash,credential_token,owner_username,
+            source,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+            (username, traffic_limit, expires_on, expires_at, max_connections, enabled,
+             note, password_hash, credential_token, owner_username, source, created_at, created_at),
+        )
+
+
 def user_status(row: sqlite3.Row) -> tuple[str, str]:
     allowed, reason = account_should_work(row)
     labels = {
@@ -2669,7 +2700,7 @@ def dashboard(
             for maximum in (1, 2, 5, 10, 100)
         )
         user_rows.append(
-            f"""<tr><td><strong>{username}</strong><br><span class="muted">
+            f"""<tr><td><strong>{username}</strong>{' <span class="badge">Prueba</span>' if str(row['source']) == 'panel_test' else ''}<br><span class="muted">
             {html.escape(row["note"] or "")}</span></td>
             <td data-label="Group">{html.escape(str(row["owner_username"] or ADMIN_USERNAME))}</td>
             <td data-label="Status"><span class="badge {css}">{html.escape(reason)}</span></td>
@@ -2733,7 +2764,7 @@ def dashboard(
       <div class="card metric"><span class="muted">ترافیک مصرف‌شده</span><strong>{human_bytes(used)}</strong></div>
       {credit_metric}</section>{group_panel}{filter_panel}
     <section class="card"><div class="top"><h2>حساب‌های مشتریان</h2>
-      <a class="btn" href="/users/new">ساخت حساب</a></div>
+      <div><a class="btn secondary" href="/users/new?test=1">Crear prueba SSH</a> <a class="btn" href="/users/new">ساخت حساب</a></div></div>
       <div class="table-wrap"><table class="responsive"><thead><tr><th>کاربر</th><th>گروه</th><th>وضعیت</th>
       <th>مصرف</th><th>انقضا</th><th>اتصال</th><th>آخرین IP</th><th>عملیات</th>
       </tr></thead><tbody>{''.join(user_rows) or empty}</tbody></table></div>
@@ -2745,8 +2776,10 @@ def user_form(
     session: dict[str, object],
     row: sqlite3.Row | None = None,
     error: str = "",
+    test_mode: bool = False,
 ) -> str:
     editing = row is not None
+    is_test = test_mode or bool(row and str(row["source"]) == "panel_test")
     username = html.escape(str(row["username"])) if row else ""
     limit = ""
     if row and int(row["traffic_limit"]):
@@ -2772,7 +2805,21 @@ def user_form(
         owner_field = f'<input type="hidden" name="owner_username" value="{html.escape(str(session["u"]), quote=True)}">'
     csrf = html.escape(str(session["csrf"]))
     action = "/users/update" if editing else "/users/create"
-    heading = "ویرایش مشتری" if editing else "ساخت مشتری"
+    if not editing and is_test:
+        action = "/users/create-test"
+    heading = "ویرایش مشتری" if editing else ("Crear prueba SSH" if is_test else "ساخت مشتری")
+    trial_options = "" if not is_test or editing else '''<div><label>Duración de la prueba</label><select name="test_hours" required>
+      <option value="2">2 horas</option><option value="6">6 horas</option>
+      <option value="12">12 horas</option><option value="24">24 horas</option>
+    </select><span class="muted">La cuenta se deshabilita al vencer.</span></div>'''
+    test_banner = '<div class="notice">Prueba SSH temporal · el vencimiento se calcula desde la creación.</div>' if is_test else ""
+    form_fields = f'<input type="hidden" name="is_test" value="1">' if is_test and not editing else ""
+    expiry_field = (
+        '<div><label>Vencimiento</label><span class="muted">Se calculará automáticamente al crear la prueba.</span></div>'
+        if is_test and not editing else
+        f'<div><label>Fecha de vencimiento UTC</label><input type="date" name="expires_on" value="{expires}"></div>'
+    )
+    test_link = '<a class="btn secondary" href="/users/new?test=1">Crear prueba SSH</a> ' if not editing and not is_test else ""
     username_field = (
         f'<input type="hidden" name="username" value="{username}"><code>{username}</code>'
         if editing
@@ -2784,17 +2831,18 @@ def user_form(
         else "برای ساخت رمز قوی خودکار خالی بگذارید."
     )
     error_html = f'<div class="notice error">{html.escape(error)}</div>' if error else ""
-    body = f"""<section class="card" dir="rtl"><h2>{heading}</h2>{error_html}
+    body = f"""<section class="card" dir="rtl"><h2>{heading}</h2>{error_html}{test_banner}
     <form method="post" action="{action}">
-      <input type="hidden" name="csrf" value="{csrf}">
+      <input type="hidden" name="csrf" value="{csrf}">{form_fields}
       <div class="form-grid">
         <div><label>نام کاربری</label>{username_field}</div>
         <div><label>رمز عبور</label><input dir="ltr" type="password" name="password">
           <span class="muted">{password_help}</span></div>
         {owner_field}
+        {trial_options}
         <div><label>محدودیت حجم (GiB)</label><input dir="ltr" type="number" name="limit_gb" min="0" max="100000" step="0.001" value="{limit}">
           <span class="muted">صفر یعنی نامحدود.</span></div>
-        <div><label>تاریخ انقضا UTC</label><input type="date" name="expires_on" value="{expires}"></div>
+        {expiry_field}
         <div><label>حداکثر اتصال هم‌زمان</label><input dir="ltr" type="number"
           name="max_connections" min="1" max="{MAX_CONNECTIONS_PER_USER}" value="{maximum}"></div>
         <div><label>وضعیت</label><select name="enabled">
@@ -3223,7 +3271,8 @@ class Handler(BaseHTTPRequestHandler):
                 dashboard(session, notice[:300], group[:32], search[:80], status_filter[:16])
             )
         elif parsed.path == "/users/new":
-            self.send_html(user_form(session))
+            test_mode = urllib.parse.parse_qs(parsed.query).get("test", [""])[-1] == "1"
+            self.send_html(user_form(session, test_mode=test_mode))
         elif parsed.path == "/users/edit":
             username = urllib.parse.parse_qs(parsed.query).get("u", [""])[-1]
             row = visible_user(session, username)
@@ -3316,7 +3365,8 @@ class Handler(BaseHTTPRequestHandler):
                     "sshvpn_session=deleted; Path=/; HttpOnly; SameSite=Strict; "
                     f"Max-Age=0{'; Secure' if self.is_https else ''}",
                 )
-            elif parsed.path == "/users/create":
+            elif parsed.path in ("/users/create", "/users/create-test"):
+                is_test = parsed.path == "/users/create-test"
                 username = form.get("username", "").strip()
                 owner_username = (
                     form.get("owner_username", actor).strip()
@@ -3330,7 +3380,15 @@ class Handler(BaseHTTPRequestHandler):
                     password = secrets.token_urlsafe(18)
                 limit = parse_limit_gb(form.get("limit_gb", ""))
                 expires = form.get("expires_on", "").strip() or None
-                if expires:
+                expires_at = ""
+                if is_test:
+                    try:
+                        test_hours = int(form.get("test_hours", "0"))
+                        expires_at = trial_expiry(test_hours)
+                    except ValueError as exc:
+                        raise ValueError("La duración debe ser 2, 6, 12 o 24 horas.") from exc
+                    expires = dt.datetime.fromisoformat(expires_at).date().isoformat()
+                elif expires:
                     dt.date.fromisoformat(expires)
                 maximum = int(
                     form.get("max_connections", str(MAX_CONNECTIONS_PER_USER))
@@ -3345,35 +3403,27 @@ class Handler(BaseHTTPRequestHandler):
                 with STATE_LOCK:
                     customer_hash = create_unix_user(username, password)
                     try:
-                        with db() as conn:
-                            now = iso_now()
-                            conn.execute(
-                                """
-                                INSERT INTO users(username, traffic_limit, expires_on,
-                                  max_connections, enabled, note, password_hash, credential_token,
-                                  owner_username,source,created_at, updated_at)
-                                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?,'panel',?, ?)
-                                """,
-                                (
-                                    username,
-                                    limit,
-                                    expires,
-                                    maximum,
-                                    enabled,
-                                    note,
-                                    customer_hash,
-                                    encrypt_credential(password),
-                                    owner_username,
-                                    now,
-                                    now,
-                                ),
-                            )
+                        now = iso_now()
+                        insert_panel_user(
+                            username=username,
+                            traffic_limit=limit,
+                            expires_on=expires,
+                            expires_at=expires_at,
+                            max_connections=maximum,
+                            enabled=enabled,
+                            note=note,
+                            password_hash=customer_hash,
+                            credential_token=encrypt_credential(password),
+                            owner_username=owner_username,
+                            source="panel_test" if is_test else "panel",
+                            created_at=now,
+                        )
                         reconcile_accounts()
                     except Exception:
                         delete_unix_user(username)
                         raise
-                audit(actor, "user.create", username, source_ip=self.source_ip)
-                self.send_html(credential_page(session, username, password, "Account created"))
+                audit(actor, "user.test_create" if is_test else "user.create", username, detail=f"hours={test_hours}" if is_test else "", source_ip=self.source_ip)
+                self.send_html(credential_page(session, username, password, "Prueba creada" if is_test else "Cuenta creada"))
             elif parsed.path == "/users/update":
                 username = form.get("username", "")
                 row = visible_user(session, username)

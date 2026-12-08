@@ -32,7 +32,7 @@ No se considera completo por tener una pantalla de demostración o porque compil
 ## Etapa 2 — núcleo de cuentas y servidores
 
 - [ ] Cuentas SSH: alta/edición, activación/desactivación, baja, renovación, expiración, reinicio de uso, regeneración de credenciales, desconexión y consulta de estado.
-- [ ] Pruebas/demos configurables con duración, conexiones, cuotas, vencimientos y controles de abuso.
+- [~] Formulario administrativo para pruebas SSH añadido a la copia funcional: duración 2/6/12/24 horas, conexiones, vencimiento automático con hora y Observaciones persistidas. Flujo real de alta sobre servidor SSH aislado, expiración automática, edición de notas y permisos requieren pruebas adicionales antes de considerarlo terminado.
 - [~] Añadir búsqueda por usuario/observaciones/grupo y filtros por conectado, activo, vencido, desactivado y cuota agotada en el panel; faltan UUID, tipo, categoría, vigencia detallada y conexiones.
 - [ ] Servidores y nodos: configuración, categorías, estado, sincronización/reintentos y manejo visible de fallas.
 - [ ] Especificar cuáles protocolos adicionales serán obligatorios: V2Ray/Xray o cuenta combinada. Rahban verificado hasta ahora parte del túnel SSH; no prometer paridad de protocolos aún.
@@ -51,7 +51,7 @@ No se considera completo por tener una pantalla de demostración o porque compil
 - [x] Integración de pasarela de pago y estados de pago fuera del alcance por decisión de Daniel; no implementar cobros, conciliación ni webhooks de pago.
 - [x] Retirar el estado/botón/bloqueo de pago añadido durante el prototipo: los pedidos pendientes vuelven a permitir la creación/renovación administrativa.
 - [x] Excluir del historial y los informes cualquier dato de cobro, pasarela o estado pagado/no pagado.
-- [~] El seguimiento de pagado/no pagado queda fuera del panel: anotación libre en Observaciones del cliente/cuenta/revendedor; la preview muestra Observaciones editables en cuentas de muestra y en pruebas simuladas. Falta incorporarlo y probarlo en los formularios y entidades persistentes del panel funcional.
+- [~] El seguimiento de pagado/no pagado queda fuera del panel. La copia funcional ya persiste `note` en cuentas/revendedores y el formulario nuevo de prueba lo guarda como Observaciones. Falta revisar permisos, edición/recarga en todos los tipos de entidad y demás objetos acordados. La preview pública sigue siendo estática y sus notas son solo de muestra.
 - [ ] Cupones y reglas de validación; precios por moneda y registro de moneda/tipo de cambio sin alterar el histórico.
 - [ ] Historial de solicitudes/altas/renovaciones filtrable por fecha, plan, cliente y revendedor; excluir ingresos, pasarelas y estados de pago.
 - [ ] Enlaces públicos de venta/renovación/prueba y comportamiento de cooldown configurable.
@@ -83,6 +83,6 @@ No se considera completo por tener una pantalla de demostración o porque compil
 - Se quitaron los planes de muestra en toman del alta nueva para no mostrar precios/moneda ajenos como si fueran configurados para Argentina; las configuraciones explícitas se conservan.
 - Se corrigió el cierre de conexiones SQLite en sus bloques de contexto, evitando acumular handles abiertos.
 - Hay funcionalidades SSH, revendedores, planes, bot de Telegram, auditoría y backup en la base.
-- Doce pruebas pasan con `ResourceWarning` tratado como error: comprueban renderizado en español, filtros de cuentas por búsqueda y estado con escaping HTML, aislamiento de clientes entre revendedores, observaciones editables, límites de crédito/vencimiento, acceso al contexto SQLite y ausencia de planes de muestra extranjeros. Esto no valida integración, instalación ni conexión real.
+- Quince pruebas pasan con `ResourceWarning` tratado como error: incluyen renderizado y filtros, aislamiento de revendedores, notas editables, límites, base de datos, y el formulario/modelo de pruebas SSH (duraciones válidas, marcador, conexiones, vencimiento exacto y nota persistente en SQLite). La creación de registros se prueba con almacenamiento local aislado; no se ejecutó `useradd`, no hubo servidor SSH real, integración, despliegue ni prueba en VPS.
 - No hay pasarela de pagos integrada y no se debe incluir un estado, botón ni bloqueo por pagado/no pagado. El control queda en manos de la usuaria, fuera del panel, con anotaciones libres en Observaciones. Los pedidos pendientes permiten el flujo normal de creación/renovación; pruebas verifican que no hay confirmación de pago requerida.
 - No se implementaron todavía los módulos que faltan, no se desplegó y no hay cuentas reales migradas.

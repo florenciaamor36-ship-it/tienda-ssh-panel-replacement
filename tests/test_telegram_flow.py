@@ -128,6 +128,50 @@ class TelegramFlowTests(unittest.TestCase):
         self.assertNotIn("otherclient", dashboard)
         self.assertNotIn("Privado de otro vendedor", dashboard)
 
+    def test_admin_trial_form_has_duration_and_persistent_observations_field(self):
+        session = {"u": panel.ADMIN_USERNAME, "csrf": "test-csrf", "role": "owner"}
+        rendered = panel.user_form(session, test_mode=True)
+        self.assertIn('action="/users/create-test"', rendered)
+        self.assertIn('name="test_hours"', rendered)
+        for hours in (2, 6, 12, 24):
+            self.assertIn(f'value="{hours}"', rendered)
+        self.assertIn("Observaciones", rendered)
+        self.assertIn('name="note"', rendered)
+        self.assertIn("Se calculará automáticamente", rendered)
+        self.assertIn('name="max_connections"', rendered)
+
+    def test_admin_trial_record_persists_note_expiry_and_trial_marker(self):
+        expiry = panel.trial_expiry(2)
+        panel.insert_panel_user(
+            username="demo_persistente",
+            traffic_limit=1024**3,
+            expires_on=panel.dt.datetime.fromisoformat(expiry).date().isoformat(),
+            expires_at=expiry,
+            max_connections=1,
+            enabled=1,
+            note="Nota de prueba persistente",
+            password_hash="mock-password-hash",
+            credential_token="mock-encrypted-credential",
+            owner_username=panel.ADMIN_USERNAME,
+            source="panel_test",
+            created_at=panel.iso_now(),
+        )
+        with panel.db() as conn:
+            row = conn.execute("SELECT * FROM users WHERE username=?", ("demo_persistente",)).fetchone()
+        self.assertEqual(row["source"], "panel_test")
+        self.assertEqual(row["note"], "Nota de prueba persistente")
+        self.assertEqual(row["max_connections"], 1)
+        remaining = panel.dt.datetime.fromisoformat(row["expires_at"]) - panel.utcnow()
+        self.assertGreater(remaining.total_seconds(), 7100)
+        self.assertLessEqual(remaining.total_seconds(), 7200)
+
+    def test_trial_expiry_uses_selected_hours_and_rejects_other_values(self):
+        start = panel.dt.datetime(2026, 12, 7, 22, 0, tzinfo=panel.dt.timezone.utc)
+        self.assertEqual(panel.trial_expiry(2, start), "2026-12-08T00:00:00+00:00")
+        self.assertEqual(panel.trial_expiry(24, start), "2026-12-08T22:00:00+00:00")
+        with self.assertRaisesRegex(ValueError, "2, 6, 12 o 24"):
+            panel.trial_expiry(3, start)
+
     def test_reseller_credit_limits_and_account_expiry_are_enforced(self):
         now = panel.iso_now()
         with panel.db() as conn:
