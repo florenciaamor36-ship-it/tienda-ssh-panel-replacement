@@ -51,7 +51,7 @@ No se considera completo por tener una pantalla de demostración o porque compil
 - [x] Integración de pasarela de pago y estados de pago fuera del alcance por decisión de Daniel; no implementar cobros, conciliación ni webhooks de pago.
 - [x] Retirar el estado/botón/bloqueo de pago añadido durante el prototipo: los pedidos pendientes vuelven a permitir la creación/renovación administrativa.
 - [x] Excluir del historial y los informes cualquier dato de cobro, pasarela o estado pagado/no pagado.
-- [~] El seguimiento de pagado/no pagado queda fuera del panel: anotación libre en Observaciones del cliente/cuenta/revendedor; asegurar que demos y cuentas creadas también dispongan de ese campo.
+- [~] El seguimiento de pagado/no pagado queda fuera del panel: anotación libre en Observaciones del cliente/cuenta/revendedor; la preview muestra Observaciones editables en cuentas de muestra y en pruebas simuladas. Falta incorporarlo y probarlo en los formularios y entidades persistentes del panel funcional.
 - [ ] Cupones y reglas de validación; precios por moneda y registro de moneda/tipo de cambio sin alterar el histórico.
 - [ ] Historial de solicitudes/altas/renovaciones filtrable por fecha, plan, cliente y revendedor; excluir ingresos, pasarelas y estados de pago.
 - [ ] Enlaces públicos de venta/renovación/prueba y comportamiento de cooldown configurable.
