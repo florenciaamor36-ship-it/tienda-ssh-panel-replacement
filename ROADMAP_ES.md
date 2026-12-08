@@ -23,7 +23,8 @@ No se considera completo por tener una pantalla de demostración o porque compil
 
 - [~] Añadir traducción inicial de navegación, dashboard, formularios de cuenta/revendedor/planes, ajustes, descargas, entrega de credenciales, solicitudes de venta, registro de actividad y errores habituales; establecer `lang=es` y dirección LTR.
 - [ ] Completar traducción de pantallas, avisos dinámicos, correos y mensajes del bot de Telegram a español claro/rioplatense.
-- [ ] Adaptar presentación visual para escritorio y móvil, conservar accesibilidad y formatos locales de fecha/hora/moneda.
+- [~] Reconstruir la referencia visual pública desde la hoja de estilos, marca y módulos compilados que entregó la usuaria; incluye navegación, dashboard, cuentas y pantallas de referencia con diseño adaptable. Es una preview estática, no sustituye la interfaz funcional del panel ni consulta servicios reales.
+- [ ] Completar la interfaz funcional para escritorio y móvil, conservar accesibilidad y formatos locales de fecha/hora/moneda.
 - [ ] Administración: roles y permisos explícitos, altas/bajas/edición de operadores, sesiones y cambios de contraseña.
 - [ ] Ajustes de marca, nombre, logo, colores, tema y experiencia PWA.
 - [ ] Plantillas editables por canal con vista previa y variables validadas.
